@@ -815,13 +815,21 @@ describe('ReflowedPage image preview gestures', () => {
     expect(context.createReflowAnnotation).not.toHaveBeenCalled()
   })
 
-  test('collapses the floating controls when annotation mode opens', () => {
+  test('opens the annotation settings tab and list when annotation display is enabled', () => {
     const emit = jest.fn()
-    const context: any = {annotationsVisible: false, controlsCollapsed: false, $emit: emit}
+    const context: any = {
+      annotationsVisible: false,
+      controlsCollapsed: true,
+      reflowControlsTab: 'layout',
+      annotationListCollapsed: true,
+      $emit: emit,
+    }
 
     methods.toggleAnnotationsVisible.call(context)
 
-    expect(context.controlsCollapsed).toBe(true)
+    expect(context.controlsCollapsed).toBe(false)
+    expect(context.reflowControlsTab).toBe('annotations')
+    expect(context.annotationListCollapsed).toBe(false)
     expect(emit).toHaveBeenCalledWith('annotations-visible-change', true)
   })
 
@@ -864,6 +872,8 @@ describe('ReflowedPage image preview gestures', () => {
     expect(content).toMatch(/\.reflow-annotation-vertical\.reflow-annotation-line::after[\s\S]*?border-right:\s*2px solid currentColor/i)
     expect(content).toMatch(/verticalText \? '竖线' : '横线'/)
     expect(content).toMatch(/v-else-if="item\.type === 'word' && isSpriteWordItem\(item\)"[\s\S]*?handleAnnotationWordClick\(\$event, item\)/i)
+    expect(content).toMatch(/reflowControlsTab === 'annotations'[\s\S]*?标注/i)
+    expect(content).toMatch(/reflow-annotation-settings-panel[\s\S]*?显示批注/i)
     expect(content).toMatch(/v-if="!preload && annotationsVisible && annotationEditMode"[\s\S]*?reflow-annotation-toolbar/i)
     expect(content).toMatch(/<aside v-if="!preload && annotationsVisible && !annotationListCollapsed" class="reflow-annotation-list-layer"/i)
     expect(content).toMatch(/annotationTool === 'eraser'[\s\S]*?removeAnnotation\(annotation\.id\)/i)

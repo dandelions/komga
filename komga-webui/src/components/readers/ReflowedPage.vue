@@ -168,6 +168,16 @@
           >
             纠斜
           </button>
+          <button
+            type="button"
+            class="reflow-tab-btn"
+            :class="{'reflow-tab-active': reflowControlsTab === 'annotations'}"
+            role="tab"
+            :aria-selected="reflowControlsTab === 'annotations'"
+            @click="setReflowControlsTab('annotations')"
+          >
+            标注
+          </button>
         </div>
         <div class="reflow-tab-content">
           <div v-show="reflowControlsTab === 'layout'" class="reflow-tab-panel">
@@ -248,10 +258,6 @@
             <label class="reflow-column-control reflow-checkbox-control">
               <span>公式保护与原位排版</span>
               <input type="checkbox" :checked="controlFormulaProtection" @change="setFormulaProtection"/>
-            </label>
-            <label class="reflow-column-control reflow-checkbox-control">
-              <span>显示标注</span>
-              <input type="checkbox" :checked="annotationsVisible" @change="toggleAnnotationsVisible"/>
             </label>
           </div>
           <div v-show="reflowControlsTab === 'display'" class="reflow-tab-panel">
@@ -345,6 +351,23 @@
                 {{ deskewAnalysisAreaLabel }}
               </button>
             </div>
+          </div>
+          <div v-show="reflowControlsTab === 'annotations'" class="reflow-tab-panel reflow-annotation-settings-panel">
+            <div class="reflow-annotation-settings-status">
+              <span>批注显示</span>
+              <strong>{{ annotationsVisible ? '已开启' : '已关闭' }}</strong>
+            </div>
+            <div class="reflow-annotation-settings-actions">
+              <button type="button" class="reflow-control" @click="toggleAnnotationsVisible">
+                {{ annotationsVisible ? '隐藏批注' : '显示批注' }}
+              </button>
+              <button v-if="annotationsVisible" type="button" class="reflow-control" @click="toggleAnnotationEditMode">
+                {{ annotationEditMode ? '退出编辑' : '编辑批注' }}
+              </button>
+              <button v-if="annotationsVisible && !annotationListCollapsed" type="button" class="reflow-control" @click="collapseAnnotationList">折叠列表</button>
+              <button v-if="annotationsVisible && annotationListCollapsed" type="button" class="reflow-control" @click="annotationListCollapsed = false">展开列表</button>
+            </div>
+            <div class="reflow-annotation-settings-summary">共 {{ allAnnotations.length }} 条批注</div>
           </div>
         </div>
       </template>
@@ -1332,7 +1355,7 @@ export default Vue.extend({
       reflowRunning: false,
       reflowPending: false,
       controlsCollapsed: true,
-      reflowControlsTab: 'layout' as 'layout' | 'display' | 'deskew',
+      reflowControlsTab: 'layout' as 'layout' | 'display' | 'deskew' | 'annotations',
       controlsPosition: {x: 0, y: 0},
       controlsDragStart: {x: 0, y: 0},
       controlsDragOrigin: {x: 0, y: 0},
@@ -2072,7 +2095,7 @@ export default Vue.extend({
       if (!this.controlsCollapsed) return
       this.controlsCollapsed = false
     },
-    setReflowControlsTab(tab: 'layout' | 'display' | 'deskew') {
+    setReflowControlsTab(tab: 'layout' | 'display' | 'deskew' | 'annotations') {
       this.reflowControlsTab = tab
       this.$nextTick(this.constrainControlsPosition)
     },
@@ -2084,8 +2107,13 @@ export default Vue.extend({
     },
     toggleAnnotationsVisible() {
       const nextVisible = !this.annotationsVisible
-      if (nextVisible) this.controlsCollapsed = true
-      else this.$emit('annotation-select', '')
+      if (nextVisible) {
+        this.controlsCollapsed = false
+        this.reflowControlsTab = 'annotations'
+        this.annotationListCollapsed = false
+      } else {
+        this.$emit('annotation-select', '')
+      }
       this.$emit('annotations-visible-change', nextVisible)
     },
     setAnnotationTool(event: Event) {
@@ -9698,8 +9726,11 @@ export default Vue.extend({
   z-index: 30;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  max-width: calc(100vw - 24px);
+  max-width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   padding: 6px 8px;
   border: 1px solid rgba(0, 0, 0, 0.2);
   border-radius: 6px;
@@ -9756,6 +9787,25 @@ export default Vue.extend({
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.reflow-annotation-settings-status,
+.reflow-annotation-settings-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reflow-annotation-settings-status {
+  justify-content: space-between;
+  color: #424242;
+  font-size: 13px;
+}
+
+.reflow-annotation-settings-summary {
+  color: #666;
+  font-size: 12px;
 }
 
 .reflow-controls {
