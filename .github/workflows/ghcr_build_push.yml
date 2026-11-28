@@ -57,11 +57,16 @@ jobs:
           npm ci
           npm run build:with-i18n
 
-      - name: Build JAR (copy webui + nextui, no tests)
+      - name: Build executable JAR (copy webui + nextui, no tests)
         run: |
-          ./gradlew webuiCopyIndex nextuiCopyIndex
-          # 用 assemble 编译 JAR，不触发任何测试
-          ./gradlew assemble
+          ./gradlew clean webuiCopyIndex nextuiCopyIndex bootJar -x test
+          jars=(komga/build/libs/komga-*.jar)
+          executable_jars=()
+          for jar_file in "${jars[@]}"; do
+            [[ "$jar_file" == *-plain.jar ]] || executable_jars+=("$jar_file")
+          done
+          test "${#executable_jars[@]}" -eq 1
+          cp "${executable_jars[0]}" komga/build/libs/komga-executable.jar
 
       # 3. 准备 Docker 构建环境
       - name: Validate and format Docker Hub username
@@ -125,8 +130,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           mkdir -p release-artifacts
-          jar_file="$(find komga/build/libs -maxdepth 1 -type f -name 'komga-*.jar' ! -name '*-plain.jar' | head -n 1)"
-          test -n "$jar_file"
+          jar_file=komga/build/libs/komga-executable.jar
+          test -f "$jar_file"
           cp "$jar_file" "release-artifacts/komga-${GITHUB_REF_NAME#v}.jar"
 
       - name: Create GitHub Release

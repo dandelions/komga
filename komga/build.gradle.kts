@@ -1,6 +1,7 @@
 
 import nu.studer.gradle.jooq.JooqGenerate
 import org.flywaydb.gradle.task.FlywayMigrateTask
+import org.gradle.api.tasks.bundling.ZipEntryCompression
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.util.prefixIfNot
 import org.jooq.meta.kotlin.database
@@ -186,6 +187,10 @@ tasks {
 
   getByName<Jar>("jar") {
     enabled = true
+  }
+
+  getByName<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
+    entryCompression = ZipEntryCompression.STORED
   }
 
   register<Sync>("webuiCopyDist") {

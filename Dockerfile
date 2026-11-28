@@ -29,8 +29,8 @@ ENV QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox
 
 WORKDIR /app
 
-# 从 GitHub Action 构建环境中拷贝编译好的 JAR
-COPY komga/build/libs/komga-*.jar /app/komga.jar
+# 从 GitHub Action 构建环境中拷贝唯一的 Spring Boot 可执行 JAR
+COPY komga/build/libs/komga-executable.jar /app/komga.jar
 
 EXPOSE 8080
 
