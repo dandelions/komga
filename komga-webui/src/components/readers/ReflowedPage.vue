@@ -40,6 +40,7 @@
       </div>
       <template v-else>
         <div class="reflow-top-controls">
+          <div class="reflow-top-actions">
           <button
             type="button"
             class="reflow-control reflow-icon-control reflow-drag-handle"
@@ -127,6 +128,7 @@
               {{ selectAreaLabel }}
             </button>
           </div>
+          </div>
           <label class="reflow-processing-control">
             <span>位置</span>
             <select :value="serverReflow ? 'server' : 'local'" @change="setProcessingMode">
@@ -134,7 +136,9 @@
               <option value="server">服务端重排</option>
             </select>
           </label>
-          <span v-if="transferStatsLabel" class="reflow-transfer-stats">{{ transferStatsLabel }}</span>
+          <div v-if="transferStatsLabel" class="reflow-transfer-stats-scroll">
+            <span class="reflow-transfer-stats">{{ transferStatsLabel }}</span>
+          </div>
         </div>
         <div class="reflow-tab-bar" role="tablist">
           <button
@@ -9927,9 +9931,17 @@ export default Vue.extend({
   width: 100%;
   min-width: 0;
   display: flex;
-  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.reflow-top-actions,
+.reflow-transfer-stats-scroll {
+  min-width: 0;
+  display: flex;
   align-items: center;
-  justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -9938,15 +9950,17 @@ export default Vue.extend({
   scrollbar-width: thin;
 }
 
-.reflow-top-controls > * {
+.reflow-top-actions > * {
   flex: 0 0 auto;
 }
 
-.reflow-top-controls::-webkit-scrollbar {
+.reflow-top-actions::-webkit-scrollbar,
+.reflow-transfer-stats-scroll::-webkit-scrollbar {
   height: 4px;
 }
 
-.reflow-top-controls::-webkit-scrollbar-thumb {
+.reflow-top-actions::-webkit-scrollbar-thumb,
+.reflow-transfer-stats-scroll::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.24);
   border-radius: 4px;
 }
@@ -10074,6 +10088,7 @@ export default Vue.extend({
 
 .reflow-processing-control {
   flex: 0 0 auto;
+  width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 4px;
