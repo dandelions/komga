@@ -580,6 +580,7 @@
     </div>
     <div
       v-else
+      ref="reflowWrapper"
       class="reflow-wrapper"
       :class="{
         'vertical-reflow-wrapper': verticalText,
@@ -655,6 +656,11 @@
               v-else-if="item.type === 'word' && isSpriteWordItem(item)"
               :key="`l-word-${i}`"
               class="word-block word-block-sprite"
+              :data-source-page="item.sourcePageNumber"
+              :data-source-x="item.x"
+              :data-source-y="item.y"
+              :data-source-w="item.w"
+              :data-source-h="item.h"
               :style="wordBlockStyle(item)"
               @click="handleAnnotationWordClick($event, item)"
             />
@@ -663,6 +669,11 @@
               :key="`l-word-${i}`"
               :src="item.src"
               class="word-block"
+              :data-source-page="item.sourcePageNumber"
+              :data-source-x="item.x"
+              :data-source-y="item.y"
+              :data-source-w="item.w"
+              :data-source-h="item.h"
               :style="wordBlockStyle(item)"
               alt=""
               @click="handleAnnotationWordClick($event, item)"
@@ -708,6 +719,11 @@
               v-else-if="item.type === 'word' && isSpriteWordItem(item)"
               :key="`r-word-${i}`"
               class="word-block word-block-sprite"
+              :data-source-page="item.sourcePageNumber"
+              :data-source-x="item.x"
+              :data-source-y="item.y"
+              :data-source-w="item.w"
+              :data-source-h="item.h"
               :style="wordBlockStyle(item)"
               @click="handleAnnotationWordClick($event, item)"
             />
@@ -716,6 +732,11 @@
               :key="`r-word-${i}`"
               :src="item.src"
               class="word-block"
+              :data-source-page="item.sourcePageNumber"
+              :data-source-x="item.x"
+              :data-source-y="item.y"
+              :data-source-w="item.w"
+              :data-source-h="item.h"
               :style="wordBlockStyle(item)"
               alt=""
               @click="handleAnnotationWordClick($event, item)"
@@ -761,6 +782,11 @@
             v-else-if="item.type === 'word' && isSpriteWordItem(item)"
             :key="`word-${i}`"
             class="word-block word-block-sprite"
+            :data-source-page="item.sourcePageNumber"
+            :data-source-x="item.x"
+            :data-source-y="item.y"
+            :data-source-w="item.w"
+            :data-source-h="item.h"
             :style="wordBlockStyle(item)"
             @click="handleAnnotationWordClick($event, item)"
           />
@@ -888,6 +914,7 @@ import {
   normalizeReflowAnnotationRect,
   normalizeReflowAnnotations,
   ReflowAnnotation,
+  ReflowAnnotationRect,
   ReflowAnnotationType,
 } from '@/functions/reflow-annotations'
 
@@ -1536,8 +1563,9 @@ export default Vue.extend({
         const sourcePage = Number(item.sourcePageNumber)
         if (Number.isFinite(sourcePage) && sourcePage > 0) sourcePages.add(Math.round(sourcePage))
       })
-      if (sourcePages.size === 0) sourcePages.add(this.page.number)
-      return Array.from(sourcePages)
+      sourcePages.add(this.page.number)
+      sourcePages.add(this.activeVisibleSourcePageNumber)
+      return Array.from(sourcePages).filter(page => Number.isFinite(page) && page > 0)
     },
     paginationItems(): ReflowItem[] {
       return mergeReflowContinuationItems(this.reflowItems, this.page.number, this.continuationPages)
@@ -2165,7 +2193,7 @@ export default Vue.extend({
       if (this.selectedAnnotationId) this.removeAnnotation(this.selectedAnnotationId)
     },
     annotationStyle(annotation: ReflowAnnotation): Record<string, string> {
-      const rect = annotation.sourceRect
+      const rect = typeof this.annotationRenderRect === 'function' ? this.annotationRenderRect(annotation) : annotation.sourceRect
       if (annotation.type === 'text') {
         return {
           left: `${(rect.x + rect.w / 2) * 100}%`,
@@ -2180,6 +2208,42 @@ export default Vue.extend({
         width: `${rect.w * 100}%`,
         height: `${rect.h * 100}%`,
         color: annotation.color || '#f59e0b',
+      }
+    },
+    annotationRenderRect(annotation: ReflowAnnotation): ReflowAnnotationRect {
+      const fallback = annotation.sourceRect
+      const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
+      if (!wrapper) return fallback
+      const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
+        .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
+      if (candidates.length === 0) return fallback
+      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
+      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const ax = fallback.x * sourceWidth
+      const ay = fallback.y * sourceHeight
+      const aw = fallback.w * sourceWidth
+      const ah = fallback.h * sourceHeight
+      const matches = candidates.filter(element => {
+        const x = Number(element.dataset.sourceX || 0)
+        const y = Number(element.dataset.sourceY || 0)
+        const w = Number(element.dataset.sourceW || 0)
+        const h = Number(element.dataset.sourceH || 0)
+        return x < ax + aw && x + w > ax && y < ay + ah && y + h > ay
+      })
+      const selected = matches.length > 0 ? matches : candidates
+      const wrapperRect = wrapper.getBoundingClientRect()
+      const rects = selected.map(element => element.getBoundingClientRect())
+      const left = Math.min(...rects.map(rect => rect.left)) - wrapperRect.left
+      const top = Math.min(...rects.map(rect => rect.top)) - wrapperRect.top
+      const right = Math.max(...rects.map(rect => rect.right)) - wrapperRect.left
+      const bottom = Math.max(...rects.map(rect => rect.bottom)) - wrapperRect.top
+      const width = Math.max(1, wrapperRect.width)
+      const height = Math.max(1, wrapperRect.height)
+      return {
+        x: Math.max(0, Math.min(1, left / width)),
+        y: Math.max(0, Math.min(1, top / height)),
+        w: Math.max(0.001, Math.min(1, (right - left) / width)),
+        h: Math.max(0.001, Math.min(1, (bottom - top) / height)),
       }
     },
     annotationDraftStyle(): Record<string, string> {

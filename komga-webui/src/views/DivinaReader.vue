@@ -1287,6 +1287,7 @@ import {normalizeReflowAnnotations, ReflowAnnotation, ReflowAnnotationType} from
 import {reflowPrefetchPageNumbers} from '@/functions/reflow-stream'
 
 const REFLOW_ANNOTATIONS_STORAGE_PREFIX = 'komga.pdfReflowAnnotations.'
+const REFLOW_ANNOTATIONS_VISIBLE_STORAGE_PREFIX = 'komga.pdfReflowAnnotationsVisible.'
 const REFLOW_SETTINGS_STORAGE_PREFIX = 'komga.pdfReflowSettings.'
 const READER_IMAGE_SETTINGS_STORAGE_PREFIX = 'komga.readerImageSettings.'
 const MAGNIFIER_DIAMETER_STORAGE_KEY = 'komga.readerMagnifierDiameter'
@@ -1525,6 +1526,7 @@ export default Vue.extend({
       reflowAnnotationsSaveQueue: Promise.resolve() as Promise<void>,
       reflowAnnotations: [] as ReflowAnnotation[],
       reflowAnnotationsVisible: false,
+      reflowAnnotationsVisibleLoaded: false,
       reflowAnnotationsRestorePage: undefined as number | undefined,
       reflowAnnotationEditMode: false,
       reflowAnnotationTool: 'line' as ReflowAnnotationType | 'select' | 'eraser',
@@ -3679,6 +3681,19 @@ export default Vue.extend({
         return []
       }
     },
+    reflowAnnotationsVisibleStorageKey(bookId: string, fileHash: string): string {
+      return `${REFLOW_ANNOTATIONS_VISIBLE_STORAGE_PREFIX}${bookId}.${fileHash}`
+    },
+    loadReflowAnnotationsVisible(bookId: string, fileHash: string) {
+      if (!fileHash) return
+      try {
+        const saved = window.localStorage.getItem(this.reflowAnnotationsVisibleStorageKey(bookId, fileHash))
+        if (saved !== null) this.reflowAnnotationsVisible = saved === 'true'
+        this.reflowAnnotationsVisibleLoaded = true
+      } catch (_) {
+        this.reflowAnnotationsVisibleLoaded = true
+      }
+    },
     writeLocalReflowAnnotations(bookId: string, fileHash: string, annotations: ReflowAnnotation[]) {
       try {
         window.localStorage.setItem(this.reflowAnnotationsStorageKey(bookId, fileHash), JSON.stringify(annotations))
@@ -3688,6 +3703,7 @@ export default Vue.extend({
     },
     async loadReflowAnnotations(bookId: string) {
       const fileHash = String(this.book?.fileHash || '').trim()
+      this.loadReflowAnnotationsVisible(bookId, fileHash)
       if (!fileHash) {
         this.reflowAnnotations = []
         return
@@ -3732,6 +3748,12 @@ export default Vue.extend({
     },
     setReflowAnnotationsVisible(value: boolean) {
       this.reflowAnnotationsVisible = value === true
+      const fileHash = String(this.book?.fileHash || '').trim()
+      if (this.reflowAnnotationsVisibleLoaded && this.bookId && fileHash) {
+        try {
+          window.localStorage.setItem(this.reflowAnnotationsVisibleStorageKey(this.bookId, fileHash), String(this.reflowAnnotationsVisible))
+        } catch (_) {}
+      }
       if (this.reflowAnnotationsVisible) this.reflowAnnotationsRestorePage = undefined
       this.reflowAnnotationEditMode = false
       if (!this.reflowAnnotationsVisible) this.reflowSelectedAnnotationId = ''
