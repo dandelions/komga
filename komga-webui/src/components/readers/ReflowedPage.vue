@@ -1522,10 +1522,22 @@ export default Vue.extend({
       return normalizeReflowAnnotations(this.annotations).filter(annotation => !removed.has(annotation.id))
     },
     visibleAnnotations(): ReflowAnnotation[] {
-      const sourcePage = this.activeVisibleSourcePageNumber
-      const current = this.allAnnotations.filter(annotation => annotation.sourcePageNumber === sourcePage)
+      const sourcePages = new Set(this.visibleSourcePageNumbers)
+      const current = this.allAnnotations.filter(annotation => sourcePages.has(annotation.sourcePageNumber))
       const selected = this.allAnnotations.find(annotation => annotation.id === this.selectedAnnotationId)
       return selected && !current.some(annotation => annotation.id === selected.id) ? [...current, selected] : current
+    },
+    visibleSourcePageNumbers(): number[] {
+      const items = this.isTwoColumns
+        ? [...(this.displayColumnLeftItems || []), ...(this.displayColumnRightItems || [])]
+        : this.visibleItems
+      const sourcePages = new Set<number>()
+      items.forEach(item => {
+        const sourcePage = Number(item.sourcePageNumber)
+        if (Number.isFinite(sourcePage) && sourcePage > 0) sourcePages.add(Math.round(sourcePage))
+      })
+      if (sourcePages.size === 0) sourcePages.add(this.page.number)
+      return Array.from(sourcePages)
     },
     paginationItems(): ReflowItem[] {
       return mergeReflowContinuationItems(this.reflowItems, this.page.number, this.continuationPages)

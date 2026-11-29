@@ -830,6 +830,21 @@ describe('ReflowedPage image preview gestures', () => {
     expect(emit).toHaveBeenCalledWith('annotation-remove', 'annotation-1')
   })
 
+  test('shows annotations for every source page visible in the current reflow page', () => {
+    const visibleAnnotations = computed.visibleAnnotations
+    const result = visibleAnnotations.call({
+      visibleSourcePageNumbers: [4, 5],
+      allAnnotations: [
+        {id: 'page-4', type: 'line', sourcePageNumber: 4, sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1}},
+        {id: 'page-5', type: 'text', sourcePageNumber: 5, sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1}},
+        {id: 'page-6', type: 'line', sourcePageNumber: 6, sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1}},
+      ],
+      selectedAnnotationId: '',
+    })
+
+    expect(result.map((annotation: any) => annotation.id)).toEqual(['page-4', 'page-5'])
+  })
+
   test('filters locally removed annotations before the parent prop updates', () => {
     const allAnnotations = computed.allAnnotations
     const result = allAnnotations.call({
