@@ -12,6 +12,7 @@ describe('DivinaReader reflow cache changes', () => {
   test('hides reflow annotations when moving to a different page', () => {
     const reader: any = {
       reflowAnnotationsVisible: true,
+      reflowAnnotationsRestorePage: undefined,
       reflowAnnotationEditMode: true,
       reflowSelectedAnnotationId: 'selected',
       reflowMode: true,
@@ -26,8 +27,14 @@ describe('DivinaReader reflow cache changes', () => {
     watchers.page.handler.call(reader, 6, 5)
 
     expect(reader.reflowAnnotationsVisible).toBe(false)
+    expect(reader.reflowAnnotationsRestorePage).toBe(5)
     expect(reader.reflowAnnotationEditMode).toBe(false)
     expect(reader.reflowSelectedAnnotationId).toBe('')
+
+    watchers.page.handler.call(reader, 5, 6)
+
+    expect(reader.reflowAnnotationsVisible).toBe(true)
+    expect(reader.reflowAnnotationsRestorePage).toBeUndefined()
   })
 
   test('does not hide reflow annotations for initial or unchanged page values', () => {

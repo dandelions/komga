@@ -1525,6 +1525,7 @@ export default Vue.extend({
       reflowAnnotationsSaveQueue: Promise.resolve() as Promise<void>,
       reflowAnnotations: [] as ReflowAnnotation[],
       reflowAnnotationsVisible: false,
+      reflowAnnotationsRestorePage: undefined as number | undefined,
       reflowAnnotationEditMode: false,
       reflowAnnotationTool: 'line' as ReflowAnnotationType | 'select' | 'eraser',
       reflowSelectedAnnotationId: '',
@@ -1774,7 +1775,11 @@ export default Vue.extend({
     page: {
       handler(val, old) {
         if (old !== undefined && val !== old && this.reflowAnnotationsVisible) {
+          this.reflowAnnotationsRestorePage = old
           this.setReflowAnnotationsVisible(false)
+        } else if (old !== undefined && val !== old && this.reflowAnnotationsRestorePage === val) {
+          this.reflowAnnotationsRestorePage = undefined
+          this.setReflowAnnotationsVisible(true)
         }
         if (val) {
           if (!this.reflowMode) this.reflowRootPage = val
@@ -3727,6 +3732,7 @@ export default Vue.extend({
     },
     setReflowAnnotationsVisible(value: boolean) {
       this.reflowAnnotationsVisible = value === true
+      if (this.reflowAnnotationsVisible) this.reflowAnnotationsRestorePage = undefined
       this.reflowAnnotationEditMode = false
       if (!this.reflowAnnotationsVisible) this.reflowSelectedAnnotationId = ''
     },
