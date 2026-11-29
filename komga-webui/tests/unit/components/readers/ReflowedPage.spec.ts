@@ -815,6 +815,76 @@ describe('ReflowedPage image preview gestures', () => {
     expect(context.createReflowAnnotation).not.toHaveBeenCalled()
   })
 
+  test('removes a list annotation immediately while the parent store updates', () => {
+    const emit = jest.fn()
+    const context: any = {
+      locallyRemovedAnnotationIds: [],
+      selectedAnnotationId: 'annotation-1',
+      $emit: emit,
+    }
+
+    methods.removeAnnotation.call(context, 'annotation-1')
+
+    expect(context.locallyRemovedAnnotationIds).toEqual(['annotation-1'])
+    expect(emit).toHaveBeenCalledWith('annotation-select', '')
+    expect(emit).toHaveBeenCalledWith('annotation-remove', 'annotation-1')
+  })
+
+  test('filters locally removed annotations before the parent prop updates', () => {
+    const allAnnotations = computed.allAnnotations
+    const result = allAnnotations.call({
+      annotations: [
+        {id: 'keep', sourcePageNumber: 1, type: 'line', sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1}},
+        {id: 'remove', sourcePageNumber: 1, type: 'line', sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1}},
+      ],
+      locallyRemovedAnnotationIds: ['remove'],
+    })
+
+    expect(result.map((annotation: any) => annotation.id)).toEqual(['keep'])
+  })
+
+  test('allows a removed annotation id again after the parent prop no longer contains it', () => {
+    const watch = (ReflowedPage as any).options.watch.annotations.handler
+    const context: any = {locallyRemovedAnnotationIds: ['removed', 'still-waiting']}
+
+    watch.call(context, [{
+      id: 'still-waiting',
+      type: 'line',
+      sourcePageNumber: 1,
+      sourceRect: {x: 0, y: 0, w: 0.1, h: 0.1},
+    }])
+
+    expect(context.locallyRemovedAnnotationIds).toEqual(['still-waiting'])
+  })
+
+  test('stops touch propagation during annotation editing and only cancels touch scrolling on move', () => {
+    const preventDefault = jest.fn()
+    const stopPropagation = jest.fn()
+    const context = {annotationsVisible: true, annotationEditMode: true}
+
+    methods.handleReflowTouch.call(context, {type: 'touchstart', preventDefault, stopPropagation} as any)
+    expect(preventDefault).not.toHaveBeenCalled()
+    expect(stopPropagation).toHaveBeenCalledTimes(1)
+
+    methods.handleReflowTouch.call(context, {type: 'touchmove', preventDefault, stopPropagation} as any)
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+    expect(stopPropagation).toHaveBeenCalledTimes(2)
+  })
+
+  test('centers text annotation icons on their source rectangles without sizing them as boxes', () => {
+    const style = methods.annotationStyle.call({}, {
+      type: 'text',
+      sourceRect: {x: 0.2, y: 0.3, w: 0.1, h: 0.2},
+      color: '#f59e0b',
+    })
+
+    expect(style.left).toBe('25%')
+    expect(style.top).toBe('40%')
+    expect(style.transform).toBe('translate(-50%, -50%)')
+    expect(style.width).toBeUndefined()
+    expect(style.height).toBeUndefined()
+  })
+
   test('opens the annotation settings tab and list when annotation display is enabled', () => {
     const emit = jest.fn()
     const context: any = {
@@ -897,7 +967,10 @@ describe('ReflowedPage image preview gestures', () => {
     expect(content).toMatch(/annotationEditMode \? '编辑标注' : '显示标注'|编辑标注/i)
     expect(content).toMatch(/annotation-edit-mode-change/i)
     expect(content).toMatch(/v-if="!preload && annotationsVisible && annotationEditMode"/i)
-    expect(content).toMatch(/\.reflow-annotation-text[\s\S]*?background:\s*#f59e0b/i)
+    expect(content).toMatch(/\.reflow-annotation-text\s*\{[\s\S]*?width:\s*22px[\s\S]*?background:\s*transparent[\s\S]*?border-radius:\s*0/i)
+    expect(content).toMatch(/\.reflow-annotation-text\.reflow-annotation-selected\s*\{[\s\S]*?outline:\s*0/i)
+    expect(content).toMatch(/@touchstart="handleReflowTouch"[\s\S]*?@touchmove="handleReflowTouch"[\s\S]*?@touchend="handleReflowTouch"/i)
+    expect(content).toMatch(/handleReflowTouch\(event: TouchEvent\)[\s\S]*?event\.preventDefault\(\)[\s\S]*?event\.stopPropagation\(\)/i)
     expect(content).toMatch(/!this.annotationsVisible \|\| !this.annotationEditMode/i)
     expect(content).toMatch(/\.reflowed-page-dark \.reflow-annotation-list-layer[\s\S]*?color:\s*#f5f5f4/i)
     expect(content).not.toMatch(/annotationEditorText\) : ''/i)

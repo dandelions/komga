@@ -587,6 +587,10 @@
       @pointermove="moveAnnotationGesture"
       @pointerup="finishAnnotationGesture"
       @pointercancel="cancelAnnotationGesture"
+      @touchstart="handleReflowTouch"
+      @touchmove="handleReflowTouch"
+      @touchend="handleReflowTouch"
+      @touchcancel="handleReflowTouch"
       @click="handleReflowWrapperClick"
     >
       <div
@@ -596,6 +600,10 @@
         @pointermove.stop
         @pointerup.stop
         @pointercancel.stop
+        @touchstart.stop="handleReflowTouch"
+        @touchmove.stop="handleReflowTouch"
+        @touchend.stop="handleReflowTouch"
+        @touchcancel.stop="handleReflowTouch"
         @click.stop
       >
         <canvas v-if="annotationEditMode && annotationTool === 'curve'" ref="annotationCurveCanvas" class="reflow-annotation-curve-canvas" />
@@ -1429,6 +1437,7 @@ export default Vue.extend({
       annotationEditorText: '',
       annotationEditorAnnotation: undefined as ReflowAnnotation | undefined,
       annotationListCollapsed: false,
+    locallyRemovedAnnotationIds: [] as string[],
     }
   },
   computed: {
@@ -1506,7 +1515,8 @@ export default Vue.extend({
       return this.pages[this.virtualPageIndex] || this.paginationItems
     },
     allAnnotations(): ReflowAnnotation[] {
-      return normalizeReflowAnnotations(this.annotations)
+      const removed = new Set(this.locallyRemovedAnnotationIds)
+      return normalizeReflowAnnotations(this.annotations).filter(annotation => !removed.has(annotation.id))
     },
     visibleAnnotations(): ReflowAnnotation[] {
       const sourcePage = this.activeVisibleSourcePageNumber
@@ -1966,6 +1976,12 @@ export default Vue.extend({
         this.reflow()
       },
     },
+    annotations: {
+      handler(annotations: ReflowAnnotation[]) {
+        const incomingIds = new Set(normalizeReflowAnnotations(annotations).map(annotation => annotation.id))
+        this.locallyRemovedAnnotationIds = this.locallyRemovedAnnotationIds.filter(id => incomingIds.has(id))
+      },
+    },
     continuationPages: {
       handler() {
         if (this.deferReflow || this.cropMode || this.preload) return
@@ -2135,6 +2151,14 @@ export default Vue.extend({
     },
     annotationStyle(annotation: ReflowAnnotation): Record<string, string> {
       const rect = annotation.sourceRect
+      if (annotation.type === 'text') {
+        return {
+          left: `${(rect.x + rect.w / 2) * 100}%`,
+          top: `${(rect.y + rect.h / 2) * 100}%`,
+          transform: 'translate(-50%, -50%)',
+          color: annotation.color || '#f59e0b',
+        }
+      }
       return {
         left: `${rect.x * 100}%`,
         top: `${rect.y * 100}%`,
@@ -2341,7 +2365,14 @@ export default Vue.extend({
       } as ReflowAnnotation)
     },
     removeAnnotation(id: string) {
+      if (!this.locallyRemovedAnnotationIds.includes(id)) this.locallyRemovedAnnotationIds.push(id)
+      if (this.selectedAnnotationId === id) this.$emit('annotation-select', '')
       this.$emit('annotation-remove', id)
+    },
+    handleReflowTouch(event: TouchEvent) {
+      if (!this.annotationsVisible || !this.annotationEditMode) return
+      if (event.type === 'touchmove') event.preventDefault()
+      event.stopPropagation()
     },
     handleReflowWrapperClick(event: MouseEvent) {
       if (this.annotationsVisible) return
@@ -9433,12 +9464,19 @@ export default Vue.extend({
 .reflow-annotation-text {
   display: grid;
   place-items: center;
-  min-width: 28px;
-  min-height: 28px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: #f59e0b;
-  color: #292524;
+  border-radius: 0;
+  background: transparent;
+  color: currentColor;
+}
+
+.reflow-annotation-text.reflow-annotation-selected {
+  outline: 0;
 }
 
 .reflow-annotation-curves,
