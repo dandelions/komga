@@ -9927,11 +9927,28 @@ export default Vue.extend({
   width: 100%;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  overflow: visible;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+}
+
+.reflow-top-controls > * {
+  flex: 0 0 auto;
+}
+
+.reflow-top-controls::-webkit-scrollbar {
+  height: 4px;
+}
+
+.reflow-top-controls::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 4px;
 }
 
 .reflow-drag-handle {

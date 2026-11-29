@@ -944,6 +944,8 @@ describe('ReflowedPage image preview gestures', () => {
     expect(content).toMatch(/reflowControlsTab === 'annotations'[\s\S]*?标注/i)
     expect(content).toMatch(/\.reflow-navigation-controls\s*\{[\s\S]*?flex-wrap:\s*nowrap/i)
     expect(content).toMatch(/\.reflow-navigation-controls\s*\{[\s\S]*?width:\s*auto/i)
+    expect(content).toMatch(/\.reflow-top-controls\s*\{[\s\S]*?flex-wrap:\s*nowrap[\s\S]*?overflow-x:\s*auto[\s\S]*?touch-action:\s*pan-x/i)
+    expect(content).toMatch(/\.reflow-top-controls\s*>\s*\*\s*\{[\s\S]*?flex:\s*0 0 auto/i)
     expect(content).toMatch(/\.reflow-annotation-layer\s*\{[\s\S]*?pointer-events:\s*none/i)
     expect(content).toMatch(/\.reflow-annotation-layer \.reflow-annotation-mark\s*\{[\s\S]*?pointer-events:\s*auto/i)
     expect(content).toMatch(/\.reflow-annotation-vertical\.reflow-annotation-line::after[\s\S]*?border-right:\s*2px solid currentColor/i)
