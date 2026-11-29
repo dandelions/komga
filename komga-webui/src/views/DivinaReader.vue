@@ -1773,6 +1773,9 @@ export default Vue.extend({
     },
     page: {
       handler(val, old) {
+        if (old !== undefined && val !== old && this.reflowAnnotationsVisible) {
+          this.setReflowAnnotationsVisible(false)
+        }
         if (val) {
           if (!this.reflowMode) this.reflowRootPage = val
           this.markProgress(val)

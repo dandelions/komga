@@ -9,6 +9,48 @@ const computed = (DivinaReader as any).options.computed
 const watchers = (DivinaReader as any).options.watch
 
 describe('DivinaReader reflow cache changes', () => {
+  test('hides reflow annotations when moving to a different page', () => {
+    const reader: any = {
+      reflowAnnotationsVisible: true,
+      reflowAnnotationEditMode: true,
+      reflowSelectedAnnotationId: 'selected',
+      reflowMode: true,
+      page: 5,
+      markProgress: jest.fn(),
+      updateRoute: jest.fn(),
+      clearReflowPrefetch: jest.fn(),
+      scheduleNextReflowPrefetch: jest.fn(),
+      setReflowAnnotationsVisible: methods.setReflowAnnotationsVisible,
+    }
+
+    watchers.page.handler.call(reader, 6, 5)
+
+    expect(reader.reflowAnnotationsVisible).toBe(false)
+    expect(reader.reflowAnnotationEditMode).toBe(false)
+    expect(reader.reflowSelectedAnnotationId).toBe('')
+  })
+
+  test('does not hide reflow annotations for initial or unchanged page values', () => {
+    const reader: any = {
+      reflowAnnotationsVisible: true,
+      reflowAnnotationEditMode: true,
+      reflowSelectedAnnotationId: 'selected',
+      reflowMode: true,
+      markProgress: jest.fn(),
+      updateRoute: jest.fn(),
+      clearReflowPrefetch: jest.fn(),
+      scheduleNextReflowPrefetch: jest.fn(),
+      setReflowAnnotationsVisible: methods.setReflowAnnotationsVisible,
+    }
+
+    watchers.page.handler.call(reader, 5, undefined)
+    watchers.page.handler.call(reader, 5, 5)
+
+    expect(reader.reflowAnnotationsVisible).toBe(true)
+    expect(reader.reflowAnnotationEditMode).toBe(true)
+    expect(reader.reflowSelectedAnnotationId).toBe('selected')
+  })
+
   test('does not replace the reflow page while selecting a crop region', () => {
     const reader = {
       reflowMode: true,
