@@ -935,8 +935,15 @@ describe('ReflowedPage image preview gestures', () => {
     expect(emit).toHaveBeenCalledWith('annotation-add', expect.objectContaining({type: 'line', sourcePageNumber: 4}))
   })
 
-  test('keeps annotation and navigation controls in a wrapping row', () => {
+  test('keeps navigation actions on one row and leaves annotation access in the settings tab', () => {
     const content = require('fs').readFileSync(require('path').resolve(__dirname, '../../../../src/components/readers/ReflowedPage.vue'), 'utf8')
+    const navigation = content.match(/<div class="reflow-navigation-controls">([\s\S]*?)<\/div>/)?.[1] || ''
+    expect(navigation).not.toMatch(/进入标注模式|reflow-annotation-entry-control/)
+    expect(navigation).toMatch(/aria-label="退出重排"/)
+    expect(navigation).toMatch(/aria-label="应用设置并重排"/)
+    expect(content).toMatch(/reflowControlsTab === 'annotations'[\s\S]*?标注/i)
+    expect(content).toMatch(/\.reflow-navigation-controls\s*\{[\s\S]*?flex-wrap:\s*nowrap/i)
+    expect(content).toMatch(/\.reflow-navigation-controls\s*\{[\s\S]*?width:\s*auto/i)
     expect(content).toMatch(/\.reflow-annotation-layer\s*\{[\s\S]*?pointer-events:\s*none/i)
     expect(content).toMatch(/\.reflow-annotation-layer \.reflow-annotation-mark\s*\{[\s\S]*?pointer-events:\s*auto/i)
     expect(content).toMatch(/\.reflow-annotation-vertical\.reflow-annotation-line::after[\s\S]*?border-right:\s*2px solid currentColor/i)

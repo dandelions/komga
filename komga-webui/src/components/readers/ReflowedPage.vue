@@ -98,17 +98,6 @@
           <div class="reflow-navigation-controls">
             <button
               type="button"
-              class="reflow-annotation-entry-control"
-              :class="{'reflow-annotation-entry-active': annotationsVisible}"
-              title="进入标注模式"
-              aria-label="进入标注模式"
-              @click="toggleAnnotationsVisible"
-            >
-              <v-icon small>mdi-pencil-outline</v-icon>
-              <span>标注</span>
-            </button>
-            <button
-              type="button"
               class="reflow-control reflow-icon-control"
               title="清理本书重排缓存"
               aria-label="清理本书重排缓存"
@@ -116,13 +105,23 @@
             >
               <v-icon small>mdi-broom</v-icon>
             </button>
-            <button type="button" class="reflow-control reflow-nav-control reflow-exit-control" @click="exitReflow">
+            <button
+              type="button"
+              class="reflow-control reflow-icon-control reflow-exit-control"
+              title="退出重排"
+              aria-label="退出重排"
+              @click="exitReflow"
+            >
               <v-icon small>mdi-exit-to-app</v-icon>
-              <span>退出重排</span>
             </button>
-            <button type="button" class="reflow-control reflow-nav-control reflow-apply-control" @click="applyReflowSettings">
+            <button
+              type="button"
+              class="reflow-control reflow-icon-control reflow-apply-control"
+              title="应用设置并重排"
+              aria-label="应用设置并重排"
+              @click="applyReflowSettings"
+            >
               <v-icon small>mdi-refresh</v-icon>
-              <span>重排</span>
             </button>
             <button type="button" class="reflow-control reflow-crop-entry-control" @click="toggleCropMode">
               {{ selectAreaLabel }}
@@ -10033,25 +10032,26 @@ export default Vue.extend({
 
 .reflow-navigation-controls {
   display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  width: 100%;
+  gap: 4px;
+  width: auto;
   min-width: 0;
   box-sizing: border-box;
 }
 
 .reflow-navigation-controls > * {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-.reflow-navigation-controls .reflow-nav-control,
 .reflow-navigation-controls .reflow-crop-entry-control {
+  min-height: 30px;
+  padding: 4px 6px;
   white-space: nowrap;
 }
 
