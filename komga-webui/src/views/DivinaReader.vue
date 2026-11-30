@@ -3671,12 +3671,25 @@ export default Vue.extend({
         this.$debug('Unable to save PDF reader settings on server', e)
       }
     },
-    reflowAnnotationsStorageKey(bookId: string, fileHash: string): string {
-      return `${REFLOW_ANNOTATIONS_STORAGE_PREFIX}${bookId}.${fileHash}`
+    reflowAnnotationsStorageKey(bookId: string, fileHash: string = ''): string {
+      return fileHash
+        ? `${REFLOW_ANNOTATIONS_STORAGE_PREFIX}${bookId}.${fileHash}`
+        : `${REFLOW_ANNOTATIONS_STORAGE_PREFIX}${bookId}`
     },
     readLocalReflowAnnotations(bookId: string, fileHash: string): ReflowAnnotation[] {
       try {
-        return normalizeReflowAnnotations(JSON.parse(window.localStorage.getItem(this.reflowAnnotationsStorageKey(bookId, fileHash)) || '[]'))
+        const merged: ReflowAnnotation[] = []
+        const ids = new Set<string>()
+        const keys = [this.reflowAnnotationsStorageKey(bookId), this.reflowAnnotationsStorageKey(bookId, fileHash)]
+        keys.forEach(key => {
+          normalizeReflowAnnotations(JSON.parse(window.localStorage.getItem(key) || '[]')).forEach(annotation => {
+            if (!ids.has(annotation.id)) {
+              ids.add(annotation.id)
+              merged.push(annotation)
+            }
+          })
+        })
+        return merged
       } catch (e) {
         return []
       }
@@ -3696,7 +3709,9 @@ export default Vue.extend({
     },
     writeLocalReflowAnnotations(bookId: string, fileHash: string, annotations: ReflowAnnotation[]) {
       try {
-        window.localStorage.setItem(this.reflowAnnotationsStorageKey(bookId, fileHash), JSON.stringify(annotations))
+        const serialized = JSON.stringify(annotations)
+        window.localStorage.setItem(this.reflowAnnotationsStorageKey(bookId), serialized)
+        if (fileHash) window.localStorage.setItem(this.reflowAnnotationsStorageKey(bookId, fileHash), serialized)
       } catch (e) {
         this.$debug('Unable to cache PDF reflow annotations locally', e)
       }
@@ -3704,12 +3719,9 @@ export default Vue.extend({
     async loadReflowAnnotations(bookId: string) {
       const fileHash = String(this.book?.fileHash || '').trim()
       this.loadReflowAnnotationsVisible(bookId, fileHash)
-      if (!fileHash) {
-        this.reflowAnnotations = []
-        return
-      }
       const local = this.readLocalReflowAnnotations(bookId, fileHash)
       if (local.length) this.reflowAnnotations = local
+      if (!fileHash) return
       await this.$store.dispatch('getClientSettingsUser')
       if (this.bookId !== bookId) return
       const raw = this.$store.state.komgaSettings.clientSettingsUser[CLIENT_SETTING.WEBUI_PDF_REFLOW_ANNOTATIONS]?.value
@@ -3719,7 +3731,9 @@ export default Vue.extend({
       } catch (e) {
         this.$debug('Unable to parse PDF reflow annotations', e)
       }
-      const server = normalizeReflowAnnotations(store.byBookId[bookId] || store.byFileHash[fileHash])
+      const byBookId = normalizeReflowAnnotations(store.byBookId[bookId])
+      const byFileHash = normalizeReflowAnnotations(store.byFileHash[fileHash])
+      const server = byBookId.length > 0 ? byBookId : byFileHash
       const ids = new Set(server.map(annotation => annotation.id))
       const merged = [...server, ...local.filter(annotation => !ids.has(annotation.id))]
       this.reflowAnnotations = merged
@@ -3728,9 +3742,10 @@ export default Vue.extend({
         store.byBookId[bookId] = merged
         store.byFileHash[fileHash] = merged
         await this.$komgaSettings.updateClientSettingUser({[CLIENT_SETTING.WEBUI_PDF_REFLOW_ANNOTATIONS]: {value: JSON.stringify(store)}})
+        await this.$store.dispatch('getClientSettingsUser')
       }
     },
-    saveReflowAnnotations() {
+    saveReflowAnnotations(): Promise<void> {
       const bookId = this.bookId
       const fileHash = String(this.book?.fileHash || '').trim()
       if (!bookId) return Promise.resolve()
@@ -4098,7 +4113,8 @@ export default Vue.extend({
         this.exitReflowMode()
       }
     },
-    exitReflowMode() {
+    async exitReflowMode() {
+      await this.saveReflowAnnotations()
       this.reflowRootPage = this.page
       this.reflowSetupMode = false
       this.reflowMode = false

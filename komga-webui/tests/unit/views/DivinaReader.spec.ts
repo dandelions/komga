@@ -98,6 +98,30 @@ describe('DivinaReader reflow cache changes', () => {
   })
 })
 
+describe('DivinaReader annotation persistence', () => {
+  test('waits for annotation saves before leaving reflow mode', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const reader: any = {
+      saveReflowAnnotations: save,
+      page: 4,
+      reflowRootPage: 1,
+      reflowSetupMode: false,
+      reflowMode: true,
+      reflowCropMode: false,
+      reflowStartAtEnd: false,
+      savePdfMode: jest.fn(),
+      clearReflowPrefetch: jest.fn(),
+      $nextTick: jest.fn(),
+    }
+
+    await methods.exitReflowMode.call(reader)
+
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(reader.reflowMode).toBe(false)
+    expect(reader.reflowRootPage).toBe(4)
+  })
+})
+
 describe('DivinaReader crop adjustment', () => {
   test('moves and resizes the active crop region within image bounds', () => {
     const reader = {}
