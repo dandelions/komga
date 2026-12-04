@@ -345,10 +345,21 @@
                 <span>自动纠斜</span>
                 <input type="checkbox" :checked="controlAutoSkewCorrection" @change="setAutoSkewCorrection"/>
               </label>
+              <label class="reflow-column-control reflow-checkbox-control">
+                <span>纠斜区域跟随单个截取区域</span>
+                <input
+                  type="checkbox"
+                  :checked="controlDeskewUseCropRegion"
+                  :disabled="cropRegionCount !== 1"
+                  title="多个截取区域时必须单独设置纠斜区域"
+                  @change="setDeskewUseCropRegion"
+                />
+              </label>
+              <span v-if="cropRegionCount > 1" class="reflow-control-hint">多个截取区域请单独设置纠斜区域</span>
               <button
                 type="button"
                 class="reflow-control"
-                :disabled="!controlAutoSkewCorrection"
+                :disabled="!controlAutoSkewCorrection || controlDeskewUseCropRegion"
                 @click="toggleDeskewAnalysisRegionMode"
               >
                 {{ deskewAnalysisAreaLabel }}
@@ -987,6 +998,7 @@ type ReflowOptions = {
     pages?: Record<string, Array<Roi | null | undefined>>,
   },
   deskewAnalysisRoisByParity?: Partial<Record<PageParity, Roi | null | undefined>>,
+  deskewUseCropRegion?: boolean,
 }
 
 type Roi = {
@@ -1182,6 +1194,7 @@ type ReflowOptionsSnapshot = {
   cropRoisKey: string,
   manualImageRoisKey: string,
   deskewAnalysisRoisKey: string,
+  deskewUseCropRegion: boolean,
   displayColumns?: string,
   formulaProtection?: boolean,
 }
@@ -1442,6 +1455,7 @@ export default Vue.extend({
       pendingColumnCount: 1,
       pendingSkewCorrection: 0,
       pendingAutoSkewCorrection: false,
+      pendingDeskewUseCropRegion: false,
       detectedAutoSkewCorrection: 0,
       pendingVerticalText: false,
       pendingVerticalDirection: 'rtl' as VerticalDirection,
@@ -1459,7 +1473,7 @@ export default Vue.extend({
       optionsSnapshot: undefined as ReflowOptionsSnapshot | undefined,
       forceReflowOnce: false,
       reflowRetryBudget: 2,
-      annotationGesture: undefined as {pointerId: number, startX: number, startY: number, rect: DOMRect, sourcePageNumber: number, points: Array<{x: number, y: number}>} | undefined,
+      annotationGesture: undefined as {pointerId: number, startX: number, startY: number, displayStartX: number, displayStartY: number, rect: DOMRect, sourcePageNumber: number, points: Array<{x: number, y: number}>} | undefined,
       annotationCurveCanvas: undefined as HTMLCanvasElement | undefined,
       annotationCanvasContext: undefined as CanvasRenderingContext2D | null | undefined,
       annotationDraft: undefined as ReflowAnnotation | undefined,
@@ -1648,6 +1662,9 @@ export default Vue.extend({
     },
     controlAutoSkewCorrection(): boolean {
       return this.pendingAutoSkewCorrection === true
+    },
+    controlDeskewUseCropRegion(): boolean {
+      return this.pendingDeskewUseCropRegion === true && this.cropRegionCount === 1
     },
     detectedAutoSkewCorrectionLabel(): string {
       const prefix = this.detectedAutoSkewCorrection > 0 ? '+' : ''
@@ -2192,8 +2209,10 @@ export default Vue.extend({
     removeSelectedAnnotation() {
       if (this.selectedAnnotationId) this.removeAnnotation(this.selectedAnnotationId)
     },
-    annotationStyle(annotation: ReflowAnnotation): Record<string, string> {
-      const rect = typeof this.annotationRenderRect === 'function' ? this.annotationRenderRect(annotation) : annotation.sourceRect
+    annotationStyle(annotation: ReflowAnnotation, displayCoordinates: boolean = false): Record<string, string> {
+      const rect = displayCoordinates || typeof this.annotationRenderRect !== 'function'
+        ? annotation.sourceRect
+        : this.annotationRenderRect(annotation)
       if (annotation.type === 'text') {
         return {
           left: `${(rect.x + rect.w / 2) * 100}%`,
@@ -2247,7 +2266,7 @@ export default Vue.extend({
       }
     },
     annotationDraftStyle(): Record<string, string> {
-      return this.annotationDraft ? this.annotationStyle(this.annotationDraft) : {}
+      return this.annotationDraft ? this.annotationStyle(this.annotationDraft, true) : {}
     },
     curvePoints(points?: Array<{x: number, y: number}>): string {
       return (points || []).map(point => `${point.x},${point.y}`).join(' ')
@@ -2298,12 +2317,38 @@ export default Vue.extend({
         y: Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height))),
       }
     },
+    annotationSourcePoint(event: PointerEvent, target: HTMLElement, sourcePageNumber: number): {x: number, y: number} {
+      const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
+      if (!wrapper) return this.annotationPoint(event, target)
+      const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
+        .filter(element => Number(element.dataset.sourcePage) === sourcePageNumber)
+      if (candidates.length === 0) return this.annotationPoint(event, target)
+      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
+      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const element = candidates.find(candidate => {
+        const rect = candidate.getBoundingClientRect()
+        return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
+      }) || candidates[0]
+      const rect = element.getBoundingClientRect()
+      const localX = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)))
+      const localY = Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height)))
+      const sourceX = Number(element.dataset.sourceX || 0) + localX * Number(element.dataset.sourceW || 0)
+      const sourceY = Number(element.dataset.sourceY || 0) + localY * Number(element.dataset.sourceH || 0)
+      return {
+        x: Math.max(0, Math.min(1, sourceX / sourceWidth)),
+        y: Math.max(0, Math.min(1, sourceY / sourceHeight)),
+      }
+    },
     startAnnotationGesture(event: PointerEvent) {
       if (!this.annotationsVisible || !this.annotationEditMode || !this.annotationTool || this.annotationEditorVisible || this.annotationTool === 'select' || this.annotationTool === 'eraser') return
       const target = event.currentTarget as HTMLElement
-      const point = this.annotationPoint(event, target)
+      const displayPoint = this.annotationPoint(event, target)
+      const sourcePageNumber = this.activeVisibleSourcePageNumber
+      const point = this.annotationTool === 'curve'
+        ? displayPoint
+        : (typeof this.annotationSourcePoint === 'function' ? this.annotationSourcePoint(event, target, sourcePageNumber) : displayPoint)
       const rect = target.getBoundingClientRect()
-      this.annotationGesture = {pointerId: event.pointerId, startX: point.x, startY: point.y, rect, sourcePageNumber: this.activeVisibleSourcePageNumber, points: [point]}
+      this.annotationGesture = {pointerId: event.pointerId, startX: point.x, startY: point.y, displayStartX: displayPoint.x, displayStartY: displayPoint.y, rect, sourcePageNumber, points: [point]}
       target.setPointerCapture?.(event.pointerId)
       this.controlsCollapsed = true
       if (this.annotationTool === 'curve') {
@@ -2332,7 +2377,7 @@ export default Vue.extend({
           id: `draft-${Date.now()}`,
           type: this.annotationTool,
           sourcePageNumber: this.activeVisibleSourcePageNumber,
-          sourceRect: normalizeReflowAnnotationRect({x: point.x, y: point.y, w: 0.001, h: 0.001}),
+          sourceRect: normalizeReflowAnnotationRect({x: displayPoint.x, y: displayPoint.y, w: 0.001, h: 0.001}),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         }
@@ -2344,16 +2389,19 @@ export default Vue.extend({
       const gesture = this.annotationGesture
       if (!gesture || event.pointerId !== gesture.pointerId || (this.annotationTool !== 'curve' && !this.annotationDraft)) return
       const target = event.currentTarget as HTMLElement
-      const point = this.annotationPoint(event, target)
+      const displayPoint = this.annotationPoint(event, target)
+      const point = this.annotationTool === 'curve'
+        ? displayPoint
+        : (typeof this.annotationSourcePoint === 'function' ? this.annotationSourcePoint(event, target, gesture.sourcePageNumber) : displayPoint)
       if (this.annotationTool === 'curve') {
         const previous = gesture.points[gesture.points.length - 1]
         if (Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y) >= 0.0015) gesture.points.push(point)
         this.annotationCanvasContext?.lineTo(point.x * gesture.rect.width, point.y * gesture.rect.height)
         this.annotationCanvasContext?.stroke()
       } else {
-        const x = Math.min(gesture.startX, point.x)
-        const y = Math.min(gesture.startY, point.y)
-        this.annotationDraft = {...this.annotationDraft!, sourceRect: normalizeReflowAnnotationRect({x, y, w: Math.abs(point.x - gesture.startX), h: Math.abs(point.y - gesture.startY)})}
+        const x = Math.min(gesture.displayStartX, displayPoint.x)
+        const y = Math.min(gesture.displayStartY, displayPoint.y)
+        this.annotationDraft = {...this.annotationDraft!, sourceRect: normalizeReflowAnnotationRect({x, y, w: Math.abs(displayPoint.x - gesture.displayStartX), h: Math.abs(displayPoint.y - gesture.displayStartY)})}
       }
       event.preventDefault()
       event.stopPropagation()
@@ -2390,17 +2438,29 @@ export default Vue.extend({
         return
       }
       const draft = this.annotationDraft
+      const target = event.currentTarget as HTMLElement
+      const displayPoint = this.annotationPoint(event, target)
+      const sourcePoint = typeof this.annotationSourcePoint === 'function'
+        ? this.annotationSourcePoint(event, target, gesture.sourcePageNumber)
+        : displayPoint
+      const sourceRect = normalizeReflowAnnotationRect({
+        x: Math.min(gesture.startX, sourcePoint.x),
+        y: Math.min(gesture.startY, sourcePoint.y),
+        w: Math.abs(sourcePoint.x - gesture.startX),
+        h: Math.abs(sourcePoint.y - gesture.startY),
+      })
+      const sourceDraft = {...draft, sourceRect}
       this.annotationGesture = undefined
       this.annotationDraft = undefined
-      const width = draft.sourceRect.w
-      const height = draft.sourceRect.h
+      const width = sourceDraft.sourceRect.w
+      const height = sourceDraft.sourceRect.h
       if (width < 0.01 && height < 0.01) return
-      if (draft.type === 'text') {
-        this.annotationEditorAnnotation = draft
+      if (sourceDraft.type === 'text') {
+        this.annotationEditorAnnotation = sourceDraft
         this.annotationEditorText = ''
         this.annotationEditorVisible = true
       } else {
-        this.$emit('annotation-add', {...draft, id: `annotation-${Date.now()}-${Math.random().toString(36).slice(2)}`})
+        this.$emit('annotation-add', {...sourceDraft, id: `annotation-${Date.now()}-${Math.random().toString(36).slice(2)}`})
       }
       event.preventDefault()
       event.stopPropagation()
@@ -2578,6 +2638,7 @@ export default Vue.extend({
       if (force || !previous || snapshot.columnCount !== previous.columnCount) this.pendingColumnCount = snapshot.columnCount
       if (force || !previous || snapshot.skewCorrection !== previous.skewCorrection) this.pendingSkewCorrection = snapshot.skewCorrection
       if (force || !previous || snapshot.autoSkewCorrection !== previous.autoSkewCorrection) this.pendingAutoSkewCorrection = snapshot.autoSkewCorrection
+      if (force || !previous || snapshot.deskewUseCropRegion !== previous.deskewUseCropRegion) this.pendingDeskewUseCropRegion = snapshot.deskewUseCropRegion
       if (force || !previous || snapshot.verticalText !== previous.verticalText) this.pendingVerticalText = snapshot.verticalText
       if (force || !previous || snapshot.verticalDirection !== previous.verticalDirection) this.pendingVerticalDirection = snapshot.verticalDirection
       if (force || !previous || snapshot.strokeStrength !== previous.strokeStrength) this.pendingStrokeStrength = snapshot.strokeStrength
@@ -2604,6 +2665,7 @@ export default Vue.extend({
         columnCount: Math.round(this.clampNumber(this.options.columnCount, 1, 4, 1)),
         skewCorrection: this.normalizedSkewCorrection(this.options.skewCorrection),
         autoSkewCorrection: this.options.autoSkewCorrection === true,
+        deskewUseCropRegion: this.options.deskewUseCropRegion === true,
         verticalText: this.options.verticalText === true,
         verticalDirection: this.options.verticalDirection === 'ltr' ? 'ltr' : 'rtl',
         strokeStrength: this.roundStrokeStrength(this.options.strokeStrength),
@@ -2632,6 +2694,7 @@ export default Vue.extend({
         cropRoisKey: JSON.stringify(this.options.cropRoisByParity || {}),
         manualImageRoisKey: JSON.stringify(this.options.manualImageRoisByPage || {}),
         deskewAnalysisRoisKey: JSON.stringify(this.options.deskewAnalysisRoisByParity || {}),
+        deskewUseCropRegion: this.options?.deskewUseCropRegion === true,
         formulaProtection: this.options?.formulaProtection === true,
       }
     },
@@ -6402,6 +6465,7 @@ export default Vue.extend({
       }
     },
     currentDeskewAnalysisRoi(parity: PageParity = this.pageParity): Roi | undefined {
+      if (this.controlDeskewUseCropRegion) return this.effectiveCropRoi(parity, 0)
       return this.deskewAnalysisRoisByParity[parity]
     },
     effectiveManualImageRoi(region: CropRegionIndex): Roi | undefined {
@@ -8720,6 +8784,18 @@ export default Vue.extend({
     adjustSkewCorrection(delta: number) {
       this.pendingSkewCorrection = this.normalizedSkewCorrection(this.controlSkewCorrection + delta)
     },
+    setDeskewUseCropRegion(event: Event) {
+      const target = event.target as HTMLInputElement
+      if (this.cropRegionCount !== 1 && target.checked) {
+        target.checked = false
+        this.pendingDeskewUseCropRegion = false
+        this.$emit('deskew-use-crop-region-change', false)
+        return
+      }
+      this.pendingDeskewUseCropRegion = target.checked
+      this.$emit('deskew-use-crop-region-change', target.checked)
+      this.forceReflow()
+    },
     async setAutoSkewCorrection(event: Event) {
       const target = event.target as HTMLInputElement
       this.pendingAutoSkewCorrection = target.checked
@@ -8879,6 +8955,10 @@ export default Vue.extend({
       const count = this.normalizedCropRegionCount(target.value)
       if (this.cropMode) this.persistCurrentCropDraft()
       this.cropRegionCount = count
+      if (count !== 1 && this.pendingDeskewUseCropRegion) {
+        this.pendingDeskewUseCropRegion = false
+        this.$emit('deskew-use-crop-region-change', false)
+      }
       if (this.activeCropRegion >= count) this.activeCropRegion = count - 1
       this.draftRoi = undefined
       this.drawingCrop = false

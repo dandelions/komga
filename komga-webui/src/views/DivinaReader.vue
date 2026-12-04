@@ -335,6 +335,7 @@
           @column-count-change="setReflowColumnCount"
           @skew-correction-change="setReflowSkewCorrection"
           @auto-skew-correction-change="setReflowAutoSkewCorrection"
+          @deskew-use-crop-region-change="setReflowDeskewUseCropRegion"
           @vertical-text-change="setReflowVerticalText"
           @vertical-direction-change="setReflowVerticalDirection"
           @stroke-strength-change="setReflowStrokeStrength"
@@ -1363,6 +1364,7 @@ function defaultReflowSettings(): any {
     displayColumns: 'auto',
     skewCorrection: 0,
     autoSkewCorrection: false,
+    deskewUseCropRegion: false,
     threshold: 185,
     columnGap: 15,
     wordGap: 3,
@@ -2073,6 +2075,7 @@ export default Vue.extend({
         columnCount: this.reflowSettings.columnCount,
         skewCorrection: this.reflowSettings.skewCorrection,
         autoSkewCorrection: this.reflowSettings.autoSkewCorrection,
+        deskewUseCropRegion: this.reflowSettings.deskewUseCropRegion === true,
         deskewAnalysisRoisByParity: this.reflowSettings.deskewAnalysisRoisByParity,
         threshold: this.reflowSettings.threshold,
         columnGap: this.reflowSettings.columnGap,
@@ -3907,6 +3910,7 @@ export default Vue.extend({
         displayColumns: settings.displayColumns === '1' || settings.displayColumns === '2' ? settings.displayColumns : 'auto',
         skewCorrection: this.normalizedReflowSkewCorrection(settings.skewCorrection),
         autoSkewCorrection: settings.autoSkewCorrection === true,
+        deskewUseCropRegion: settings.deskewUseCropRegion === true,
         threshold: this.clampReflowNumber(settings.threshold, 50, 230, this.reflowSettings.threshold),
         columnGap: this.clampReflowNumber(settings.columnGap, 5, 80, this.reflowSettings.columnGap),
         wordGap: this.clampReflowNumber(settings.wordGap, 1, 30, this.reflowSettings.wordGap),
@@ -4286,6 +4290,9 @@ export default Vue.extend({
     },
     setReflowAutoSkewCorrection(autoSkewCorrection: boolean) {
       this.reflowSettings.autoSkewCorrection = autoSkewCorrection === true
+    },
+    setReflowDeskewUseCropRegion(deskewUseCropRegion: boolean) {
+      this.reflowSettings.deskewUseCropRegion = deskewUseCropRegion === true
     },
     setReflowVerticalText(verticalText: boolean) {
       this.reflowSettings.verticalText = verticalText

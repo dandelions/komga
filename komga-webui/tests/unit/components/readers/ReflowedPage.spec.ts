@@ -950,6 +950,52 @@ describe('ReflowedPage image preview gestures', () => {
     expect(emit).toHaveBeenCalledWith('annotation-add', expect.objectContaining({type: 'line', sourcePageNumber: 4}))
   })
 
+  test('keeps annotation drafts at the pointer while saving source coordinates', () => {
+    let displayPoint = {x: 0.2, y: 0.3}
+    let sourcePoint = {x: 0.4, y: 0.5}
+    const emit = jest.fn()
+    const context: any = {
+      annotationsVisible: true,
+      annotationEditMode: true,
+      annotationTool: 'line',
+      activeVisibleSourcePageNumber: 4,
+      controlsCollapsed: false,
+      annotationDraft: undefined,
+      annotationGesture: undefined,
+      annotationPoint: () => displayPoint,
+      annotationSourcePoint: () => sourcePoint,
+      $emit: emit,
+    }
+    const event: any = {
+      pointerId: 8,
+      preventDefault: jest.fn(),
+      stopPropagation: jest.fn(),
+      currentTarget: {getBoundingClientRect: () => ({left: 0, top: 0, width: 1000, height: 1000}), setPointerCapture: jest.fn()},
+    }
+
+    methods.startAnnotationGesture.call(context, event)
+    expect(context.annotationDraft.sourceRect).toEqual(expect.objectContaining({x: 0.2, y: 0.3}))
+
+    displayPoint = {x: 0.7, y: 0.8}
+    sourcePoint = {x: 0.9, y: 0.95}
+    methods.moveAnnotationGesture.call(context, event)
+    expect(context.annotationDraft.sourceRect.x).toBeCloseTo(0.2)
+    expect(context.annotationDraft.sourceRect.y).toBeCloseTo(0.3)
+    expect(context.annotationDraft.sourceRect.w).toBeCloseTo(0.5)
+    expect(context.annotationDraft.sourceRect.h).toBeCloseTo(0.5)
+
+    methods.finishAnnotationGesture.call(context, event)
+    expect(emit).toHaveBeenCalledWith('annotation-add', expect.objectContaining({
+      type: 'line',
+      sourcePageNumber: 4,
+    }))
+    const annotation = emit.mock.calls[0][1]
+    expect(annotation.sourceRect.x).toBeCloseTo(0.4)
+    expect(annotation.sourceRect.y).toBeCloseTo(0.5)
+    expect(annotation.sourceRect.w).toBeCloseTo(0.5)
+    expect(annotation.sourceRect.h).toBeCloseTo(0.45)
+  })
+
   test('keeps navigation actions on one row and leaves annotation access in the settings tab', () => {
     const content = require('fs').readFileSync(require('path').resolve(__dirname, '../../../../src/components/readers/ReflowedPage.vue'), 'utf8')
     const navigation = content.match(/<div class="reflow-navigation-controls">([\s\S]*?)<\/div>/)?.[1] || ''
@@ -1252,6 +1298,42 @@ describe('ReflowedPage crop session changes', () => {
     reader.emitCropSettingsChange('text')
 
     expect(reader.cropDirty).toBe(true)
+  })
+
+  test('allows crop-region deskew only when there is one text crop region', () => {
+    expect(computed.controlDeskewUseCropRegion.call({pendingDeskewUseCropRegion: true, cropRegionCount: 1})).toBe(true)
+    expect(computed.controlDeskewUseCropRegion.call({pendingDeskewUseCropRegion: true, cropRegionCount: 2})).toBe(false)
+  })
+
+  test('uses the independent deskew region when multiple crop regions are configured', () => {
+    const independentRoi = {x: 10, y: 20, w: 300, h: 400}
+    const cropRoi = {x: 500, y: 600, w: 200, h: 300}
+    const effectiveCropRoi = jest.fn(() => cropRoi)
+
+    const result = methods.currentDeskewAnalysisRoi.call({
+      controlDeskewUseCropRegion: false,
+      effectiveCropRoi,
+      deskewAnalysisRoisByParity: {odd: independentRoi, even: undefined},
+      pageParity: 'odd',
+    })
+
+    expect(result).toBe(independentRoi)
+    expect(effectiveCropRoi).not.toHaveBeenCalled()
+  })
+
+  test('uses the only crop region as the deskew region when the option is enabled', () => {
+    const cropRoi = {x: 500, y: 600, w: 200, h: 300}
+    const effectiveCropRoi = jest.fn(() => cropRoi)
+
+    const result = methods.currentDeskewAnalysisRoi.call({
+      controlDeskewUseCropRegion: true,
+      effectiveCropRoi,
+      deskewAnalysisRoisByParity: {odd: {x: 10, y: 20, w: 300, h: 400}},
+      pageParity: 'odd',
+    })
+
+    expect(result).toBe(cropRoi)
+    expect(effectiveCropRoi).toHaveBeenCalledWith('odd', 0)
   })
 })
 
