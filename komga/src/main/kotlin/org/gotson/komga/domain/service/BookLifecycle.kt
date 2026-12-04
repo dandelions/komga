@@ -9,6 +9,7 @@ import org.gotson.komga.domain.model.HistoricalEvent
 import org.gotson.komga.domain.model.ImageConversionException
 import org.gotson.komga.domain.model.KomgaUser
 import org.gotson.komga.domain.model.MarkSelectedPreference
+import org.gotson.komga.domain.model.Library
 import org.gotson.komga.domain.model.Media
 import org.gotson.komga.domain.model.MediaExtensionEpub
 import org.gotson.komga.domain.model.MediaNotReadyException
@@ -89,13 +90,29 @@ class BookLifecycle(
 ) {
   private val resizeTargetFormat = ImageType.JPEG
 
-  fun analyzeAndPersist(book: Book): Set<BookAction> {
+  fun completePartialAnalysis(book: Book): Set<BookAction> {
+    val current = mediaRepository.findByIdOrNull(book.id)
+    if (current?.status != Media.Status.PARTIAL) return emptySet()
+    val media = analyzeWithTimeout(book, libraryRepository.findById(book.libraryId).analyzeDimensions, false)
+    if (media.status != Media.Status.READY) return emptySet()
+    mediaRepository.update(media)
+    eventPublisher.publishEvent(DomainEvent.BookUpdated(book))
+    return setOf(BookAction.GENERATE_THUMBNAIL, BookAction.REFRESH_METADATA)
+  }
+
+  fun analyzeAndPersist(book: Book, forceFull: Boolean = false): Set<BookAction> {
     logger.info { "Analyze and persist book: $book" }
     if (bookContentRepository.findContentBookIdOrNull(book.id) != null) {
       logger.info { "Skip analysis for book with shared content: $book" }
       return emptySet()
     }
-    val media = analyzeWithTimeout(book, libraryRepository.findById(book.libraryId).analyzeDimensions)
+    val library = libraryRepository.findById(book.libraryId)
+    val previous = mediaRepository.findByIdOrNull(book.id)
+    if (!forceFull && library.scanMode == Library.ScanMode.MINIMAL && previous?.status == Media.Status.READY) {
+      logger.info { "Skipping minimal analysis for already complete book: $book" }
+      return emptySet()
+    }
+    val media = analyzeWithTimeout(book, library.analyzeDimensions, library.scanMode == Library.ScanMode.MINIMAL && !forceFull)
 
     transactionTemplate.executeWithoutResult {
       // if the number of pages has changed, delete all read progress for that book
@@ -118,18 +135,19 @@ class BookLifecycle(
     if (media.status == Media.Status.READY) shareMatchingBooks(book)
     eventPublisher.publishEvent(DomainEvent.BookUpdated(book))
 
-    return if (media.status == Media.Status.READY) setOf(BookAction.GENERATE_THUMBNAIL, BookAction.REFRESH_METADATA) else emptySet()
+    return if (media.status == Media.Status.READY || media.status == Media.Status.PARTIAL) setOf(BookAction.GENERATE_THUMBNAIL, BookAction.REFRESH_METADATA) else emptySet()
   }
 
   private fun analyzeWithTimeout(
     book: Book,
     analyzeDimensions: Boolean,
+    partialPdf: Boolean,
   ): Media {
     val executor =
       Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "book-analysis-${book.id}").apply { isDaemon = true }
       }
-    val future = executor.submit<Media> { bookAnalyzer.analyze(book, analyzeDimensions) }
+    val future = executor.submit<Media> { bookAnalyzer.analyze(book, analyzeDimensions, partialPdf) }
 
     return try {
       future.get(analysisTimeoutSeconds, TimeUnit.SECONDS)

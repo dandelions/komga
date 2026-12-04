@@ -156,6 +156,9 @@
               <v-col cols="auto" v-if="book.media.status === MediaStatus.UNKNOWN">
                 {{ book.metadata.number }} · {{ $t('book_card.unknown') }}
               </v-col>
+              <v-col cols="auto" v-else-if="book.media.status === MediaStatus.PARTIAL" class="warning--text">
+                {{ book.metadata.number }} · 需要补充分析，阅读前将自动补充
+              </v-col>
 
               <v-col cols="auto" v-else>
                 {{ book.metadata.number }} · {{ $tc('common.pages_n', book.media.pagesCount) }}
@@ -815,7 +818,7 @@ export default Vue.extend({
       return this.book.deleted || this.$store.getters.getLibraryById(this.book.libraryId).unavailable
     },
     canRead(): boolean {
-      return this.book.media.status === 'READY' && this.$store.getters.mePageStreaming && !this.unavailable
+      return (this.book.media.status === 'READY' || this.book.media.status === 'PARTIAL') && this.$store.getters.mePageStreaming && !this.unavailable
     },
     canDownload(): boolean {
       return this.$store.getters.meFileDownload && !this.unavailable

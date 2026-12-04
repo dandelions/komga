@@ -22,6 +22,7 @@ data class Media(
   enum class Status {
     UNKNOWN,
     ERROR,
+    PARTIAL,
     READY,
     UNSUPPORTED,
     OUTDATED,

@@ -2,6 +2,7 @@ import { defineMessages, type MessageDescriptor } from 'vue-intl'
 
 export const MediaStatus = {
   Ready: 'READY',
+  Partial: 'PARTIAL',
   Unknown: 'UNKNOWN',
   Error: 'ERROR',
   Unsupported: 'UNSUPPORTED',
@@ -13,6 +14,11 @@ export type MediaStatus = (typeof MediaStatus)[keyof typeof MediaStatus]
 export const MediaStatusValues = Object.values(MediaStatus)
 
 export const mediaStatusMessages: Record<MediaStatus, MessageDescriptor> = defineMessages({
+  PARTIAL: {
+    description: 'Media status: partial',
+    defaultMessage: 'Needs additional analysis before reading',
+    id: 'enum.MediaStatus.PARTIAL',
+  },
   UNKNOWN: {
     description: 'Media status: unknown',
     defaultMessage: 'Unknown',

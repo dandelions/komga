@@ -343,7 +343,8 @@ export default Vue.extend({
     },
     bookReady(): boolean {
       if (this.computedItem.type() === ItemTypes.BOOK) {
-        return (this.item as BookDto).media.status === 'READY'
+        const status = (this.item as BookDto).media.status
+        return status === 'READY' || status === 'PARTIAL'
       }
       return false
     },

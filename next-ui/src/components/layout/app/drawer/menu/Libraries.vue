@@ -95,7 +95,7 @@ import { useCurrentUser } from '@/colada/users'
 import { useCreateLibraryDialog } from '@/composables/library/useCreateLibraryDialog'
 import { findLibraryNavigationPath, useUserLibraries } from '@/composables/libraries'
 
-const { navigationNodes, pinnedNavigationNodes, unpinnedNavigationNodes, unpinned, pinned, refresh } = useUserLibraries()
+const { navigationNodes, pinnedNavigationNodes, unpinnedNavigationNodes, refresh } = useUserLibraries()
 const { isAdmin } = useCurrentUser()
 const route = useRoute()
 

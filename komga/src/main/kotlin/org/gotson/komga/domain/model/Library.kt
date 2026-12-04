@@ -25,6 +25,7 @@ data class Library(
   val scanCbx: Boolean = true,
   val scanPdf: Boolean = true,
   val scanEpub: Boolean = true,
+  val scanMode: ScanMode = ScanMode.FULL,
   val scanBypassDailyFileLimit: Boolean = false,
   val scanOnlyNewBooks: Boolean = false,
   val scanDirectoryExclusions: Set<String> = emptySet(),
@@ -43,6 +44,11 @@ data class Library(
   override val createdDate: LocalDateTime = LocalDateTime.now(),
   override val lastModifiedDate: LocalDateTime = createdDate,
 ) : Auditable {
+  enum class ScanMode {
+    FULL,
+    MINIMAL,
+  }
+
   enum class SeriesCover {
     FIRST,
     FIRST_UNREAD_OR_FIRST,

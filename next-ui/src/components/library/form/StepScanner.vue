@@ -156,6 +156,13 @@
           hide-details
         />
 
+        <v-select
+          v-model="model.scanMode"
+          :items="scanModeOptions"
+          label="扫描模式"
+          hide-details
+        />
+
         <v-checkbox
           v-model="model.scanOnlyNewBooks"
           :label="
@@ -190,6 +197,7 @@ type LibraryCreationScanner = Pick<
   | 'scanOnStartup'
   | 'scanBypassDailyFileLimit'
   | 'scanOnlyNewBooks'
+  | 'scanMode'
 >
 
 const model = defineModel<LibraryCreationScanner>({ required: true })
@@ -200,6 +208,11 @@ const scanIntervalOptions = ScanIntervalValues.map((x) => ({
   title: intl.formatMessage(scanIntervalMessages[x]),
   value: x,
 }))
+
+const scanModeOptions = [
+  {title: '完整扫描', value: 'FULL'},
+  {title: '最小化扫描（在线库）', value: 'MINIMAL'},
+]
 
 const scanTypes = computed(() => {
   const r = []

@@ -7,6 +7,7 @@ export enum ReadingDirection {
 
 export enum MediaStatus {
   READY = 'READY',
+  PARTIAL = 'PARTIAL',
   UNKNOWN = 'UNKNOWN',
   ERROR = 'ERROR',
   UNSUPPORTED = 'UNSUPPORTED',

@@ -331,6 +331,7 @@ export type LibraryCreationDto = {
     scanCbx: boolean;
     scanDirectoryExclusions: Array<string>;
     scanEpub: boolean;
+    scanMode: ScanModeEnum;
     scanBypassDailyFileLimit: boolean;
     scanOnlyNewBooks: boolean;
     scanForceModifiedTime: boolean;
@@ -366,6 +367,7 @@ export type LibraryDto = {
     scanCbx: boolean;
     scanDirectoryExclusions: Array<string>;
     scanEpub: boolean;
+    scanMode: ScanModeEnum;
     scanBypassDailyFileLimit: boolean;
     scanOnlyNewBooks: boolean;
     scanForceModifiedTime: boolean;
@@ -404,6 +406,7 @@ export type LibraryUpdateDto = {
     scanCbx?: boolean;
     scanDirectoryExclusions?: Array<string>;
     scanEpub?: boolean;
+    scanMode?: ScanModeEnum;
     scanBypassDailyFileLimit?: boolean;
     scanOnlyNewBooks?: boolean;
     scanForceModifiedTime?: boolean;
@@ -1504,6 +1507,8 @@ export type RestrictionEnum2 = 'ALLOW_ONLY' | 'EXCLUDE' | 'NONE';
 export type CopyModeEnum = 'MOVE' | 'COPY' | 'HARDLINK';
 
 export type ScanIntervalEnum = 'DISABLED' | 'HOURLY' | 'EVERY_6H' | 'EVERY_12H' | 'DAILY' | 'WEEKLY';
+
+export type ScanModeEnum = 'FULL' | 'MINIMAL';
 
 export type SeriesCoverEnum = 'FIRST' | 'FIRST_UNREAD_OR_FIRST' | 'FIRST_UNREAD_OR_LAST' | 'LAST';
 

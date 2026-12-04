@@ -68,10 +68,20 @@ sealed class Task(
     val bookId: String,
     priority: Int = DEFAULT_PRIORITY,
     groupId: String,
+    val forceFull: Boolean = false,
   ) : Task(priority, groupId) {
     override val uniqueId = "ANALYZE_BOOK_$bookId"
 
     override fun toString(): String = "AnalyzeBook(bookId='$bookId', priority='$priority')"
+  }
+
+  class CompletePartialBookAnalysis(
+    val bookId: String,
+    priority: Int = LOW_PRIORITY,
+  ) : Task(priority) {
+    override val uniqueId = "COMPLETE_PARTIAL_BOOK_ANALYSIS_$bookId"
+
+    override fun toString(): String = "CompletePartialBookAnalysis(bookId='$bookId', priority='$priority')"
   }
 
   class GenerateBookThumbnail(

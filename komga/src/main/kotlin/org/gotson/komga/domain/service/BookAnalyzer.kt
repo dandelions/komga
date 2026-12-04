@@ -69,6 +69,7 @@ class BookAnalyzer(
   fun analyze(
     book: Book,
     analyzeDimensions: Boolean,
+    partialPdf: Boolean = false,
   ): Media {
     logger.info { "Trying to analyze book: $book" }
     return try {
@@ -99,7 +100,7 @@ class BookAnalyzer(
 
       when (mediaType.profile) {
         MediaProfile.DIVINA -> analyzeDivina(book, mediaType, analyzeDimensions)
-        MediaProfile.PDF -> analyzePdf(book, mediaType, analyzeDimensions)
+        MediaProfile.PDF -> analyzePdf(book, mediaType, analyzeDimensions, partialPdf)
         MediaProfile.EPUB ->
           when (mediaType) {
             MediaType.EPUB -> analyzeEpub(book, book.path, analyzeDimensions)
@@ -287,12 +288,17 @@ class BookAnalyzer(
     book: Book,
     mediaType: MediaType,
     analyzeDimensions: Boolean,
+    partialPdf: Boolean,
   ): Media {
-    val entries =
+    val (entries, pageCount) =
       try {
         when (mediaType) {
-          MediaType.PDF -> pdfExtractor.getPages(book.path, analyzeDimensions)
-          MediaType.DJVU, MediaType.DJVU_X, MediaType.DJVU_APPLICATION -> djvuExtractor.getPages(book.path, analyzeDimensions)
+          MediaType.PDF -> if (partialPdf) {
+            pdfExtractor.getFirstPageAndCount(book.path, analyzeDimensions).let { (count, firstPage) -> listOf(firstPage) to count }
+          } else {
+            pdfExtractor.getPages(book.path, analyzeDimensions).let { it to it.size }
+          }
+          MediaType.DJVU, MediaType.DJVU_X, MediaType.DJVU_APPLICATION -> djvuExtractor.getPages(book.path, analyzeDimensions).let { it to it.size }
           else -> throw MediaUnsupportedException("Unsupported PDF profile media type: ${mediaType.type}")
         }
       } catch (ex: IOException) {
@@ -301,7 +307,11 @@ class BookAnalyzer(
         return Media(status = Media.Status.ERROR, comment = "ERR_1042")
       }
     val pages = entries.map { BookPage(it.name, "", it.dimension) }
-    return Media(status = Media.Status.READY, pages = pages)
+    return Media(
+      status = if (partialPdf && mediaType == MediaType.PDF) Media.Status.PARTIAL else Media.Status.READY,
+      pages = pages,
+      pageCount = pageCount,
+    )
   }
 
   @Throws(
@@ -311,7 +321,7 @@ class BookAnalyzer(
   fun generateThumbnail(book: BookWithMedia): ThumbnailBook {
     logger.info { "Generate thumbnail for book: $book" }
 
-    if (book.media.status != Media.Status.READY) {
+    if (book.media.status != Media.Status.READY && book.media.status != Media.Status.PARTIAL) {
       logger.warn { "Book media is not ready, cannot generate thumbnail. Book: $book" }
       throw MediaNotReadyException()
     }
@@ -374,7 +384,7 @@ class BookAnalyzer(
   ): ByteArray {
     logger.debug { "Get page #$number for book: $book" }
 
-    if (book.media.status != Media.Status.READY) {
+    if (book.media.status != Media.Status.READY && book.media.status != Media.Status.PARTIAL) {
       logger.warn { "Book media is not ready, cannot get pages" }
       throw MediaNotReadyException()
     }
@@ -413,7 +423,7 @@ class BookAnalyzer(
     logger.debug { "Get raw page #$number for book: $book" }
     if (book.media.mediaType != MediaType.PDF.type) throw MediaUnsupportedException("Extractor does not support raw extraction of pages")
 
-    if (book.media.status != Media.Status.READY) {
+    if (book.media.status != Media.Status.READY && book.media.status != Media.Status.PARTIAL) {
       logger.warn { "Book media is not ready, cannot get pages" }
       throw MediaNotReadyException()
     }
@@ -500,8 +510,10 @@ class BookAnalyzer(
   fun getPdfPagesDynamic(media: Media): List<BookPage> {
     if (media.profile != MediaProfile.PDF) throw MediaUnsupportedException("Cannot get synthetic pages for non-PDF media")
 
-    return media.pages.map { page ->
+    return List(media.pageCount) { index ->
+      val page = media.pages.getOrNull(index) ?: BookPage(fileName = "${index + 1}", mediaType = "")
       page.copy(
+        fileName = "${index + 1}",
         mediaType = pdfImageType.mediaType,
         dimension = if (media.mediaType == MediaType.PDF.type) page.dimension?.let { pdfExtractor.scaleDimension(it) } else page.dimension,
       )

@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements
 import jakarta.servlet.http.HttpServletRequest
 import org.apache.commons.io.FilenameUtils
 import org.apache.commons.io.IOUtils
+import org.gotson.komga.application.tasks.TaskEmitter
 import org.gotson.komga.domain.model.Book
 import org.gotson.komga.domain.model.BookWithMedia
 import org.gotson.komga.domain.model.EntryNotFoundException
@@ -73,6 +74,7 @@ class CommonBookController(
   private val contentRestrictionChecker: ContentRestrictionChecker,
   private val contentDetector: ContentDetector,
   private val readProgressRepository: ReadProgressRepository,
+  private val taskEmitter: TaskEmitter,
 ) {
   fun getWebPubManifestInternal(
     principal: KomgaPrincipal,
@@ -153,6 +155,10 @@ class CommonBookController(
       }
 
       contentRestrictionChecker.checkContentRestrictionBook(principal.user, book)
+
+      if (media.status == Media.Status.PARTIAL && media.profile == MediaProfile.PDF) {
+        taskEmitter.completePartialBookAnalysis(book.id)
+      }
 
       if (media.profile == MediaProfile.PDF && acceptHeaders != null && acceptHeaders.any { it.isCompatibleWith(MediaType.APPLICATION_PDF) }) {
         // keep only pdf and image

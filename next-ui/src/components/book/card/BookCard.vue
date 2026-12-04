@@ -88,6 +88,11 @@ const footer = computed(() => {
       text: intl.formatMessage(mediaStatusMessages[MediaStatus.Unsupported]),
       classes: 'text-warning',
     }
+  if (book.value.media.status === MediaStatus.Partial)
+    return {
+      text: intl.formatMessage(mediaStatusMessages[MediaStatus.Partial]),
+      classes: 'text-warning',
+    }
   if (book.value.media.status === MediaStatus.Unknown)
     return {
       text: intl.formatMessage(mediaStatusMessages[MediaStatus.Unknown]),

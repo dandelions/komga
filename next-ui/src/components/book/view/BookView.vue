@@ -189,6 +189,19 @@ tio
           </v-alert>
 
           <v-alert
+            v-if="book.media.status === MediaStatus.Partial"
+            type="info"
+            variant="tonal"
+            :text="
+              $formatMessage({
+                description: 'Book view: media partial',
+                defaultMessage: 'This online book needs additional analysis before reading. The missing data will be completed when reading starts.',
+                id: 'Cvjelk',
+              })
+            "
+          />
+
+          <v-alert
             v-if="book.media.status === MediaStatus.Unsupported"
             type="warning"
             variant="tonal"

@@ -47,6 +47,16 @@ class PdfExtractor(
       }
     }
 
+  fun getFirstPageAndCount(
+    path: Path,
+    analyzeDimensions: Boolean,
+  ): Pair<Int, MediaContainerEntry> =
+    Loader.loadPDF(path.toFile()).use { pdf ->
+      val page = pdf.getPage(0)
+      val dimension = if (analyzeDimensions) Dimension(page.cropBox.width.roundToInt(), page.cropBox.height.roundToInt()) else null
+      pdf.numberOfPages to MediaContainerEntry(name = "1", dimension = dimension)
+    }
+
   fun getToc(path: Path): List<PdfTocEntry> =
     Loader.loadPDF(path.toFile()).use { pdf ->
       pdf.documentCatalog.documentOutline

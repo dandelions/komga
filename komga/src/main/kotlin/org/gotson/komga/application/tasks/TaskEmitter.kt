@@ -83,7 +83,8 @@ class TaskEmitter(
     statuses: Set<Media.Status>,
     priority: Int,
   ) {
-    val statusConditions = statuses.map { SearchCondition.MediaStatus(SearchOperator.Is(it)) }
+    val effectiveStatuses = if (library.scanMode == Library.ScanMode.FULL) statuses + Media.Status.PARTIAL else statuses
+    val statusConditions = effectiveStatuses.map { SearchCondition.MediaStatus(SearchOperator.Is(it)) }
     val mediaStatusCondition: SearchCondition.Book =
       if (statusConditions.size == 1) {
         statusConditions.first()
@@ -101,22 +102,33 @@ class TaskEmitter(
         SearchContext.empty(),
         UnpagedSorted(Sort.by(Sort.Order.asc("seriesId"), Sort.Order.asc("number"))),
       ).content
-      .map { Task.AnalyzeBook(it.id, priority, it.seriesId) }
+      .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = false) }
       .let { submitTasks(it) }
   }
 
   fun analyzeUnknownAndOutdatedBooks(
     bookIds: Collection<String>,
     priority: Int = DEFAULT_PRIORITY,
+    includePartial: Boolean = false,
   ) {
-    analyzeBooks(bookIds, setOf(Media.Status.UNKNOWN, Media.Status.OUTDATED), priority)
+    analyzeBooks(bookIds, buildSet {
+      add(Media.Status.UNKNOWN)
+      add(Media.Status.OUTDATED)
+      if (includePartial) add(Media.Status.PARTIAL)
+    }, priority)
   }
 
   fun analyzeUnknownOutdatedAndErrorBooks(
     bookIds: Collection<String>,
     priority: Int = DEFAULT_PRIORITY,
+    includePartial: Boolean = false,
   ) {
-    analyzeBooks(bookIds, setOf(Media.Status.UNKNOWN, Media.Status.OUTDATED, Media.Status.ERROR), priority)
+    analyzeBooks(bookIds, buildSet {
+      add(Media.Status.UNKNOWN)
+      add(Media.Status.OUTDATED)
+      add(Media.Status.ERROR)
+      if (includePartial) add(Media.Status.PARTIAL)
+    }, priority)
   }
 
   fun analyzeUnknownBooks(
@@ -124,6 +136,14 @@ class TaskEmitter(
     priority: Int = DEFAULT_PRIORITY,
   ) {
     analyzeBooks(bookIds, setOf(Media.Status.UNKNOWN), priority)
+  }
+
+  fun analyzePartialBooks(bookIds: Collection<String>, priority: Int = DEFAULT_PRIORITY) {
+    bookIds
+      .mapNotNull { bookRepository.findByIdOrNull(it) }
+      .filterNot { it.deletedDate != null }
+      .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = true) }
+      .let { submitTasks(it) }
   }
 
   private fun analyzeBooks(
@@ -146,7 +166,7 @@ class TaskEmitter(
           }
         }.thenBy { it.first.seriesId }
           .thenBy { it.first.number },
-      ).map { (book, _) -> Task.AnalyzeBook(book.id, priority, book.seriesId) }
+      ).map { (book, _) -> Task.AnalyzeBook(book.id, priority, book.seriesId, forceFull = false) }
       .let { submitTasks(it) }
   }
 
@@ -253,7 +273,7 @@ class TaskEmitter(
       logger.info { "Skipping analysis task for deleted book: $book" }
       return
     }
-    submitTask(Task.AnalyzeBook(book.id, priority, book.seriesId))
+    submitTask(Task.AnalyzeBook(book.id, priority, book.seriesId, forceFull = true))
   }
 
   fun analyzeBook(
@@ -262,8 +282,12 @@ class TaskEmitter(
   ) {
     books
       .filterNot { it.deletedDate != null }
-      .map { Task.AnalyzeBook(it.id, priority, it.seriesId) }
+      .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = true) }
       .let { submitTasks(it) }
+  }
+
+  fun completePartialBookAnalysis(bookId: String, priority: Int = LOW_PRIORITY) {
+    submitTask(Task.CompletePartialBookAnalysis(bookId, priority))
   }
 
   fun generateBookThumbnail(

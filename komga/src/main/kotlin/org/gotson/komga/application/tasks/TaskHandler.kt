@@ -65,17 +65,17 @@ class TaskHandler(
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
                   else
-                    taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze)
+                    taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 } else if (it.scanOnlyNewBooks) {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
                   else
-                    taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze)
+                    taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 } else {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownAndOutdatedBooks(it)
                   else
-                    taskEmitter.analyzeUnknownAndOutdatedBooks(scanSummary.bookIdsToAnalyze)
+                    taskEmitter.analyzeUnknownAndOutdatedBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 }
                 if (!it.scanOnlyNewBooks && (!scanSummary.limited || scanSummary.scannedBookCount > 0)) {
                   taskEmitter.repairExtensions(it, LOW_PRIORITY)
@@ -112,11 +112,19 @@ class TaskHandler(
               if (book.deletedDate != null) {
                 logger.info { "Skipping task $task: Book is deleted" }
               } else {
-                val actions = bookLifecycle.analyzeAndPersist(book)
+                val actions = bookLifecycle.analyzeAndPersist(book, forceFull = task.forceFull)
                 if (taskCancelled(task, owner)) return@measureTime
                 if (actions.contains(BookAction.GENERATE_THUMBNAIL)) taskEmitter.generateBookThumbnail(book.id, priority = task.priority + 1)
                 if (actions.contains(BookAction.REFRESH_METADATA)) taskEmitter.refreshBookMetadata(book, priority = task.priority + 1)
               }
+            } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
+
+          is Task.CompletePartialBookAnalysis ->
+            bookRepository.findByIdOrNull(task.bookId)?.let { book ->
+              val actions = bookLifecycle.completePartialAnalysis(book)
+              if (taskCancelled(task, owner)) return@measureTime
+              if (actions.contains(BookAction.GENERATE_THUMBNAIL)) taskEmitter.generateBookThumbnail(book.id, priority = task.priority + 1)
+              if (actions.contains(BookAction.REFRESH_METADATA)) taskEmitter.refreshBookMetadata(book, priority = task.priority + 1)
             } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
 
           is Task.GenerateBookThumbnail ->

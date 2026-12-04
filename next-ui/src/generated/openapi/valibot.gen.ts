@@ -1237,6 +1237,11 @@ export const vScanIntervalEnum = v.picklist([
     'WEEKLY'
 ]);
 
+export const vScanModeEnum = v.picklist([
+    'FULL',
+    'MINIMAL'
+]);
+
 export const vSeriesCoverEnum = v.picklist([
     'FIRST',
     'FIRST_UNREAD_OR_FIRST',
@@ -1269,6 +1274,7 @@ export const vLibraryCreationDto = v.object({
     scanCbx: v.boolean(),
     scanDirectoryExclusions: v.array(v.string()),
     scanEpub: v.boolean(),
+    scanMode: vScanModeEnum,
     scanBypassDailyFileLimit: v.boolean(),
     scanOnlyNewBooks: v.boolean(),
     scanForceModifiedTime: v.boolean(),
@@ -1304,6 +1310,7 @@ export const vLibraryDto = v.object({
     scanCbx: v.boolean(),
     scanDirectoryExclusions: v.array(v.string()),
     scanEpub: v.boolean(),
+    scanMode: vScanModeEnum,
     scanBypassDailyFileLimit: v.boolean(),
     scanOnlyNewBooks: v.boolean(),
     scanForceModifiedTime: v.boolean(),
@@ -1342,6 +1349,7 @@ export const vLibraryUpdateDto = v.object({
     scanCbx: v.optional(v.boolean()),
     scanDirectoryExclusions: v.optional(v.array(v.string())),
     scanEpub: v.optional(v.boolean()),
+    scanMode: v.optional(vScanModeEnum),
     scanBypassDailyFileLimit: v.optional(v.boolean()),
     scanOnlyNewBooks: v.optional(v.boolean()),
     scanForceModifiedTime: v.optional(v.boolean()),
