@@ -886,6 +886,17 @@ describe('ReflowedPage image preview gestures', () => {
     expect(stopPropagation).toHaveBeenCalledTimes(2)
   })
 
+  test('maps annotation source points inside a word block to the same display position', () => {
+    const element = {
+      dataset: {sourceX: '100', sourceY: '200', sourceW: '80', sourceH: '120'},
+      getBoundingClientRect: () => ({left: 200, top: 300, width: 40, height: 60}),
+    }
+    const point = methods.annotationDisplayPointFromSource.call({}, {x: 0.14, y: 0.26}, [element], {left: 100, top: 100, width: 200, height: 400}, 1000, 1000)
+
+    expect(point.x).toBeCloseTo(0.6)
+    expect(point.y).toBeCloseTo(0.575)
+  })
+
   test('centers text annotation icons on their source rectangles without sizing them as boxes', () => {
     const style = methods.annotationStyle.call({}, {
       type: 'text',

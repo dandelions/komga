@@ -806,6 +806,11 @@
             :key="`word-${i}`"
             :src="item.src"
             class="word-block"
+            :data-source-page="item.sourcePageNumber"
+            :data-source-x="item.x"
+            :data-source-y="item.y"
+            :data-source-w="item.w"
+            :data-source-h="item.h"
             :style="wordBlockStyle(item)"
             alt=""
             @click="handleAnnotationWordClick($event, item)"
@@ -2229,6 +2234,40 @@ export default Vue.extend({
         color: annotation.color || '#f59e0b',
       }
     },
+    annotationDisplayPointFromSource(point: {x: number, y: number}, candidates: HTMLElement[], wrapperRect: DOMRect, sourceWidth: number, sourceHeight: number): {x: number, y: number} {
+      const sourceX = point.x * sourceWidth
+      const sourceY = point.y * sourceHeight
+      const containing = candidates.find(element => {
+        const x = Number(element.dataset.sourceX || 0)
+        const y = Number(element.dataset.sourceY || 0)
+        const w = Number(element.dataset.sourceW || 0)
+        const h = Number(element.dataset.sourceH || 0)
+        return sourceX >= x && sourceX <= x + w && sourceY >= y && sourceY <= y + h
+      }) || candidates.reduce((nearest, candidate) => {
+        const x = Number(candidate.dataset.sourceX || 0)
+        const y = Number(candidate.dataset.sourceY || 0)
+        const w = Number(candidate.dataset.sourceW || 0)
+        const h = Number(candidate.dataset.sourceH || 0)
+        const nearestX = Number(nearest.dataset.sourceX || 0)
+        const nearestY = Number(nearest.dataset.sourceY || 0)
+        const nearestW = Number(nearest.dataset.sourceW || 0)
+        const nearestH = Number(nearest.dataset.sourceH || 0)
+        const distance = Math.hypot(sourceX - (x + w / 2), sourceY - (y + h / 2))
+        const nearestDistance = Math.hypot(sourceX - (nearestX + nearestW / 2), sourceY - (nearestY + nearestH / 2))
+        return distance < nearestDistance ? candidate : nearest
+      })
+      const sourceX0 = Number(containing.dataset.sourceX || 0)
+      const sourceY0 = Number(containing.dataset.sourceY || 0)
+      const sourceW = Math.max(1, Number(containing.dataset.sourceW || 0))
+      const sourceH = Math.max(1, Number(containing.dataset.sourceH || 0))
+      const rect = containing.getBoundingClientRect()
+      const localX = Math.max(0, Math.min(1, (sourceX - sourceX0) / sourceW))
+      const localY = Math.max(0, Math.min(1, (sourceY - sourceY0) / sourceH))
+      return {
+        x: (rect.left - wrapperRect.left + localX * rect.width) / Math.max(1, wrapperRect.width),
+        y: (rect.top - wrapperRect.top + localY * rect.height) / Math.max(1, wrapperRect.height),
+      }
+    },
     annotationRenderRect(annotation: ReflowAnnotation): ReflowAnnotationRect {
       const fallback = annotation.sourceRect
       const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
@@ -2238,31 +2277,22 @@ export default Vue.extend({
       if (candidates.length === 0) return fallback
       const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
       const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
-      const ax = fallback.x * sourceWidth
-      const ay = fallback.y * sourceHeight
-      const aw = fallback.w * sourceWidth
-      const ah = fallback.h * sourceHeight
-      const matches = candidates.filter(element => {
-        const x = Number(element.dataset.sourceX || 0)
-        const y = Number(element.dataset.sourceY || 0)
-        const w = Number(element.dataset.sourceW || 0)
-        const h = Number(element.dataset.sourceH || 0)
-        return x < ax + aw && x + w > ax && y < ay + ah && y + h > ay
-      })
-      const selected = matches.length > 0 ? matches : candidates
       const wrapperRect = wrapper.getBoundingClientRect()
-      const rects = selected.map(element => element.getBoundingClientRect())
-      const left = Math.min(...rects.map(rect => rect.left)) - wrapperRect.left
-      const top = Math.min(...rects.map(rect => rect.top)) - wrapperRect.top
-      const right = Math.max(...rects.map(rect => rect.right)) - wrapperRect.left
-      const bottom = Math.max(...rects.map(rect => rect.bottom)) - wrapperRect.top
-      const width = Math.max(1, wrapperRect.width)
-      const height = Math.max(1, wrapperRect.height)
+      const points = [
+        {x: fallback.x, y: fallback.y},
+        {x: fallback.x + fallback.w, y: fallback.y},
+        {x: fallback.x, y: fallback.y + fallback.h},
+        {x: fallback.x + fallback.w, y: fallback.y + fallback.h},
+      ].map(point => this.annotationDisplayPointFromSource(point, candidates, wrapperRect, sourceWidth, sourceHeight))
+      const left = Math.min(...points.map(point => point.x))
+      const top = Math.min(...points.map(point => point.y))
+      const right = Math.max(...points.map(point => point.x))
+      const bottom = Math.max(...points.map(point => point.y))
       return {
-        x: Math.max(0, Math.min(1, left / width)),
-        y: Math.max(0, Math.min(1, top / height)),
-        w: Math.max(0.001, Math.min(1, (right - left) / width)),
-        h: Math.max(0.001, Math.min(1, (bottom - top) / height)),
+        x: Math.max(0, Math.min(1, left)),
+        y: Math.max(0, Math.min(1, top)),
+        w: Math.max(0.001, Math.min(1, right - left)),
+        h: Math.max(0.001, Math.min(1, bottom - top)),
       }
     },
     annotationDraftStyle(): Record<string, string> {
