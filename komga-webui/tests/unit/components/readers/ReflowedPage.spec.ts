@@ -459,8 +459,9 @@ describe.each([
     expect(context.controlsPosition).toEqual({x: 338, y: 210})
   })
 
-  test('uses the full viewport height for text pagination', () => {
-    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700})).toBe(700)
+  test('reserves the bottom toolbar height for text pagination', () => {
+    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsTopOffset: 48})).toBe(652)
+    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsTopOffset: 0})).toBe(700)
   })
 
   test('coalesces viewport events and repaginates only after dimensions change', () => {

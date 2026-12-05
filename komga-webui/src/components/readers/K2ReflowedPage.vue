@@ -906,7 +906,8 @@ export default Vue.extend({
       return Math.max(120, Math.floor(this.targetWidth || 320))
     },
     pageContentHeight(): number {
-      if (this.viewportHeight) return Math.max(240, this.viewportHeight)
+      const bottomInset = this.controlsTopOffset > 0 ? this.controlsTopOffset : 0
+      if (this.viewportHeight) return Math.max(240, this.viewportHeight - bottomInset)
       const vv = typeof window !== 'undefined' ? window.visualViewport : undefined
       const vvScale = vv?.scale && vv.scale > 1.01 ? vv.scale : 1
       const clientWidth = (vv?.width ? vv.width * vvScale : 0)
