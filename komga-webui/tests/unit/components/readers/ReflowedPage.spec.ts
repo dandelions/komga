@@ -460,8 +460,11 @@ describe.each([
   })
 
   test('reserves the bottom toolbar height for text pagination', () => {
-    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsTopOffset: 48})).toBe(652)
-    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsTopOffset: 0})).toBe(700)
+    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsBottomOffset: 48, verticalText: false})).toBe(652)
+    if (toolbarMethods === methods) {
+      expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsBottomOffset: 48, verticalText: true})).toBe(700)
+    }
+    expect(toolbarMethods.pageContentHeight.call({viewportHeight: 700, controlsBottomOffset: 0})).toBe(700)
   })
 
   test('coalesces viewport events and repaginates only after dimensions change', () => {

@@ -266,6 +266,7 @@
           :night-display="nightDisplay"
           :magnifier-active="magnifierActive"
           :controls-top-offset="reflowControlsTopOffset"
+          :controls-bottom-offset="reflowControlsBottomOffset"
           @exit-k2-reflow="exitK2ReflowMode"
           @source-previous="k2SourcePreviousPage"
           @source-next="k2SourceNextPage"
@@ -310,6 +311,7 @@
           :server-reflow="reflowSettings.processingMode === 'server'"
           :server-reflow-url="reflowPageUrl(reflowRootPageDto)"
           :controls-top-offset="reflowControlsTopOffset"
+          :controls-bottom-offset="reflowControlsBottomOffset"
           :start-at-end="reflowStartAtEnd"
           :defer-reflow="reflowSetupMode"
           :prefetch-ahead="reflowPrefetchAhead"
@@ -2042,6 +2044,9 @@ export default Vue.extend({
       return this.reflowSettings
     },
     reflowControlsTopOffset(): number {
+      return this.showToolbars && !this.reflowCropMode && !this.readerCropMode ? 48 : 0
+    },
+    reflowControlsBottomOffset(): number {
       return this.showToolbars && !this.reflowCropMode && !this.readerCropMode ? 48 : 0
     },
     reflowTouchHandlers(): object {
