@@ -1742,9 +1742,11 @@ export default Vue.extend({
         maxHeight: `${this.pageContentHeight()}px`,
         backgroundColor: this.wordOutputBackground(),
       }
+      const horizontalBottomPadding = this.horizontalReflowBottomPadding()
       if (this.isTwoColumns) {
         return {
           ...style,
+          paddingBottom: `${horizontalBottomPadding}px`,
           display: 'flex',
           flexDirection: 'row',
           flexWrap: 'nowrap',
@@ -1756,7 +1758,10 @@ export default Vue.extend({
           boxSizing: 'border-box',
         }
       }
-      if (!this.verticalText) return style
+      if (!this.verticalText) return {
+        ...style,
+        paddingBottom: `${horizontalBottomPadding}px`,
+      }
       const baseGap = Math.max(4, Math.round(this.blockSpacing * 0.85))
       const pageGap = this.verticalPageColumnGaps?.[this.virtualPageIndex] ?? baseGap
       const cssColumnGap = Math.max(1, Math.round((pageGap / 2) * 10) / 10)
@@ -1784,7 +1789,11 @@ export default Vue.extend({
         columnGap: `${this.reflowInlineGap}px`,
         rowGap: `${Math.round(this.blockSpacing * 1.5)}px`,
       }
-      if (!this.verticalText) return style
+      const horizontalBottomPadding = this.horizontalReflowBottomPadding()
+      if (!this.verticalText) return {
+        ...style,
+        paddingBottom: `${horizontalBottomPadding}px`,
+      }
       const baseGap = Math.max(4, Math.round(this.blockSpacing * 0.85))
       const cssColumnGap = Math.max(1, Math.round((baseGap / 2) * 10) / 10)
       return {
@@ -3483,6 +3492,9 @@ export default Vue.extend({
       if (this.viewportWidth) return Math.max(120, this.viewportWidth)
       return Math.max(120, Math.floor(this.targetWidth || 320))
     },
+    horizontalReflowBottomPadding(): number {
+      return this.verticalText ? 0 : 16
+    },
     pageContentHeight(): number {
       const bottomInset = !this.verticalText && this.controlsBottomOffset > 0 ? this.controlsBottomOffset : 0
       if (this.viewportHeight) return Math.max(240, this.viewportHeight - bottomInset)
@@ -3601,7 +3613,8 @@ export default Vue.extend({
       const paginationItems = this.paginationItems
       if (!measureWrapper || measureWrapper.children.length !== paginationItems.length) return undefined
 
-      const pageHeight = Math.max(120, this.pageContentHeight() - 32)
+      const bottomPadding = typeof this.horizontalReflowBottomPadding === 'function' ? this.horizontalReflowBottomPadding() : 0
+      const pageHeight = Math.max(120, this.pageContentHeight() - 32 - bottomPadding)
       const rows = [] as Array<{indexes: number[], top: number, bottom: number}>
       let currentIndexes = [] as number[]
       let currentTop = 0
@@ -3671,7 +3684,8 @@ export default Vue.extend({
       const contentWidth = typeof this.columnContentWidth === 'function'
         ? this.columnContentWidth()
         : Math.max(120, targetWidth - (typeof this.horizontalContentPadding === 'function' ? this.horizontalContentPadding() * 2 : 32))
-      const pageHeight = Math.max(120, this.pageContentHeight() - 32)
+      const bottomPadding = typeof this.horizontalReflowBottomPadding === 'function' ? this.horizontalReflowBottomPadding() : 0
+      const pageHeight = Math.max(120, this.pageContentHeight() - 32 - bottomPadding)
       const rowGap = Math.max(0, Math.round(this.blockSpacing * 1.5))
       const columnGap = typeof this.reflowInlineGap === 'number' ? this.reflowInlineGap : 0
       const pages = [] as ReflowItem[][]
