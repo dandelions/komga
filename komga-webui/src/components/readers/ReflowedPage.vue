@@ -2360,6 +2360,20 @@ export default Vue.extend({
         y: Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height))),
       }
     },
+    annotationSourcePageNumber(event: PointerEvent): number {
+      const eventTarget = event.target as Element | null
+      const word = eventTarget?.closest?.('.word-block[data-source-page]') as HTMLElement | null
+      const directPage = Number(word?.dataset.sourcePage)
+      if (Number.isFinite(directPage) && directPage > 0) return Math.round(directPage)
+      const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
+      const candidates = wrapper ? Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]')) : []
+      const hit = candidates.find(candidate => {
+        const rect = candidate.getBoundingClientRect()
+        return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
+      })
+      const hitPage = Number(hit?.dataset.sourcePage)
+      return Number.isFinite(hitPage) && hitPage > 0 ? Math.round(hitPage) : this.activeVisibleSourcePageNumber
+    },
     annotationSourcePoint(event: PointerEvent, target: HTMLElement, sourcePageNumber: number): {x: number, y: number} {
       const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
       if (!wrapper) return this.annotationPoint(event, target)
@@ -2368,10 +2382,17 @@ export default Vue.extend({
       if (candidates.length === 0) return this.annotationPoint(event, target)
       const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
       const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
-      const element = candidates.find(candidate => {
+      const containing = candidates.find(candidate => {
         const rect = candidate.getBoundingClientRect()
         return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
-      }) || candidates[0]
+      })
+      const element = containing || candidates.reduce((nearest, candidate) => {
+        const rect = candidate.getBoundingClientRect()
+        const nearestRect = nearest.getBoundingClientRect()
+        const distance = Math.hypot(event.clientX - (rect.left + rect.width / 2), event.clientY - (rect.top + rect.height / 2))
+        const nearestDistance = Math.hypot(event.clientX - (nearestRect.left + nearestRect.width / 2), event.clientY - (nearestRect.top + nearestRect.height / 2))
+        return distance < nearestDistance ? candidate : nearest
+      })
       const rect = element.getBoundingClientRect()
       const localX = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)))
       const localY = Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height)))
@@ -2386,7 +2407,9 @@ export default Vue.extend({
       if (!this.annotationsVisible || !this.annotationEditMode || !this.annotationTool || this.annotationEditorVisible || this.annotationTool === 'select' || this.annotationTool === 'eraser') return
       const target = event.currentTarget as HTMLElement
       const displayPoint = this.annotationPoint(event, target)
-      const sourcePageNumber = this.activeVisibleSourcePageNumber
+      const sourcePageNumber = this.annotationTool === 'curve'
+        ? this.activeVisibleSourcePageNumber
+        : (typeof this.annotationSourcePageNumber === 'function' ? this.annotationSourcePageNumber(event) : this.activeVisibleSourcePageNumber)
       const point = this.annotationTool === 'curve'
         ? displayPoint
         : (typeof this.annotationSourcePoint === 'function' ? this.annotationSourcePoint(event, target, sourcePageNumber) : displayPoint)
@@ -2419,7 +2442,7 @@ export default Vue.extend({
         this.annotationDraft = {
           id: `draft-${Date.now()}`,
           type: this.annotationTool,
-          sourcePageNumber: this.activeVisibleSourcePageNumber,
+          sourcePageNumber,
           sourceRect: normalizeReflowAnnotationRect({x: displayPoint.x, y: displayPoint.y, w: 0.001, h: 0.001}),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),

@@ -890,6 +890,13 @@ describe('ReflowedPage image preview gestures', () => {
     expect(stopPropagation).toHaveBeenCalledTimes(2)
   })
 
+  test('uses the word block source page under the pointer', () => {
+    const eventTarget = {closest: () => ({dataset: {sourcePage: '12'}})}
+    const sourcePage = methods.annotationSourcePageNumber.call({activeVisibleSourcePageNumber: 4}, {target: eventTarget} as any)
+
+    expect(sourcePage).toBe(12)
+  })
+
   test('maps annotation source points inside a word block to the same display position', () => {
     const element = {
       dataset: {sourceX: '100', sourceY: '200', sourceW: '80', sourceH: '120'},
