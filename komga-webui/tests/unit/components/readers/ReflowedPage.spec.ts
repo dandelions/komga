@@ -795,7 +795,7 @@ describe('ReflowedPage image preview gestures', () => {
     methods.handleReflowWrapperClick.call(context, {target, currentTarget: wrapper} as any)
 
     expect(handleAnnotationLayerClick).not.toHaveBeenCalled()
-    expect(context.collapseControls).not.toHaveBeenCalled()
+    expect(context.collapseControls).toHaveBeenCalledTimes(1)
   })
 
   test('adds a source-coordinate annotation when a rendered word is clicked', () => {
@@ -888,6 +888,21 @@ describe('ReflowedPage image preview gestures', () => {
     methods.handleReflowTouch.call(context, {type: 'touchmove', preventDefault, stopPropagation} as any)
     expect(preventDefault).toHaveBeenCalledTimes(1)
     expect(stopPropagation).toHaveBeenCalledTimes(2)
+  })
+
+  test('maps curve points through source coordinates when rendered', () => {
+    const annotation = {type: 'curve', points: [{x: 0.14, y: 0.26}], sourcePageNumber: 12}
+    const displayPoint = {x: 0.6, y: 0.575}
+    const word = {
+      dataset: {sourcePage: '12', sourceX: '100', sourceY: '200', sourceW: '80', sourceH: '120'},
+      getBoundingClientRect: () => ({left: 200, top: 300, width: 40, height: 60}),
+    }
+    const context: any = {
+      $refs: {reflowWrapper: {getBoundingClientRect: () => ({left: 100, top: 100, width: 200, height: 400}), querySelectorAll: () => [word]}},
+      annotationDisplayPointFromSource: () => displayPoint,
+    }
+
+    expect(methods.annotationDisplayPoints.call(context, annotation)).toEqual([displayPoint])
   })
 
   test('uses the word block source page under the pointer', () => {

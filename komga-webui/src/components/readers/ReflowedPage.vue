@@ -623,8 +623,8 @@
       >
         <canvas v-if="annotationEditMode && annotationTool === 'curve'" ref="annotationCurveCanvas" class="reflow-annotation-curve-canvas" />
         <svg v-if="visibleAnnotations.some(annotation => annotation.type === 'curve') || (annotationDraft && annotationDraft.type === 'curve')" class="reflow-annotation-curves" viewBox="0 0 1 1" preserveAspectRatio="none">
-          <polyline v-for="annotation in visibleAnnotations.filter(annotation => annotation.type === 'curve')" :key="`curve-${annotation.id}`" :points="curvePoints(annotation.points)" :class="{'reflow-annotation-curve-selected': selectedAnnotationId === annotation.id}" />
-          <polyline v-if="annotationDraft && annotationDraft.type === 'curve'" :points="curvePoints(annotationDraft.points)" class="reflow-annotation-curve-draft" />
+          <polyline v-for="annotation in visibleAnnotations.filter(annotation => annotation.type === 'curve')" :key="`curve-${annotation.id}`" :points="curvePoints(annotationDisplayPoints(annotation))" :class="{'reflow-annotation-curve-selected': selectedAnnotationId === annotation.id}" />
+          <polyline v-if="annotationDraft && annotationDraft.type === 'curve'" :points="curvePoints(annotationDisplayPoints(annotationDraft))" class="reflow-annotation-curve-draft" />
         </svg>
         <button
           v-for="annotation in visibleAnnotations.filter(annotation => annotation.type !== 'curve')"
@@ -1483,6 +1483,7 @@ export default Vue.extend({
       forceReflowOnce: false,
       reflowRetryBudget: 2,
       annotationGesture: undefined as {pointerId: number, startX: number, startY: number, displayStartX: number, displayStartY: number, rect: DOMRect, sourcePageNumber: number, points: Array<{x: number, y: number}>} | undefined,
+      annotationCurveSourcePoints: [] as Array<{x: number, y: number}>,
       annotationCurveCanvas: undefined as HTMLCanvasElement | undefined,
       annotationCanvasContext: undefined as CanvasRenderingContext2D | null | undefined,
       annotationDraft: undefined as ReflowAnnotation | undefined,
@@ -2314,6 +2315,18 @@ export default Vue.extend({
     curvePoints(points?: Array<{x: number, y: number}>): string {
       return (points || []).map(point => `${point.x},${point.y}`).join(' ')
     },
+    annotationDisplayPoints(annotation: ReflowAnnotation): Array<{x: number, y: number}> {
+      const points = annotation.points || []
+      const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
+      if (!wrapper || points.length === 0) return points
+      const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
+        .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
+      if (candidates.length === 0) return points
+      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
+      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const wrapperRect = wrapper.getBoundingClientRect()
+      return points.map(point => this.annotationDisplayPointFromSource(point, candidates, wrapperRect, sourceWidth, sourceHeight))
+    },
     annotationMarkdown(annotation: ReflowAnnotation): string {
       return marked.parse(annotation.text || '')
     },
@@ -2407,17 +2420,18 @@ export default Vue.extend({
       if (!this.annotationsVisible || !this.annotationEditMode || !this.annotationTool || this.annotationEditorVisible || this.annotationTool === 'select' || this.annotationTool === 'eraser') return
       const target = event.currentTarget as HTMLElement
       const displayPoint = this.annotationPoint(event, target)
-      const sourcePageNumber = this.annotationTool === 'curve'
-        ? this.activeVisibleSourcePageNumber
-        : (typeof this.annotationSourcePageNumber === 'function' ? this.annotationSourcePageNumber(event) : this.activeVisibleSourcePageNumber)
-      const point = this.annotationTool === 'curve'
-        ? displayPoint
-        : (typeof this.annotationSourcePoint === 'function' ? this.annotationSourcePoint(event, target, sourcePageNumber) : displayPoint)
+      const sourcePageNumber = typeof this.annotationSourcePageNumber === 'function'
+        ? this.annotationSourcePageNumber(event)
+        : this.activeVisibleSourcePageNumber
+      const point = typeof this.annotationSourcePoint === 'function'
+        ? this.annotationSourcePoint(event, target, sourcePageNumber)
+        : displayPoint
       const rect = target.getBoundingClientRect()
       this.annotationGesture = {pointerId: event.pointerId, startX: point.x, startY: point.y, displayStartX: displayPoint.x, displayStartY: displayPoint.y, rect, sourcePageNumber, points: [point]}
       target.setPointerCapture?.(event.pointerId)
       this.controlsCollapsed = true
       if (this.annotationTool === 'curve') {
+        this.annotationCurveSourcePoints = [point]
         const canvas = this.$refs.annotationCurveCanvas as HTMLCanvasElement | undefined
         if (canvas) {
           const scale = window.devicePixelRatio || 1
@@ -2433,7 +2447,7 @@ export default Vue.extend({
             context.lineCap = 'round'
             context.lineJoin = 'round'
             context.beginPath()
-            context.moveTo(point.x * rect.width, point.y * rect.height)
+            context.moveTo(displayPoint.x * rect.width, displayPoint.y * rect.height)
             this.annotationCurveCanvas = canvas
             this.annotationCanvasContext = context
           }
@@ -2461,8 +2475,11 @@ export default Vue.extend({
         : (typeof this.annotationSourcePoint === 'function' ? this.annotationSourcePoint(event, target, gesture.sourcePageNumber) : displayPoint)
       if (this.annotationTool === 'curve') {
         const previous = gesture.points[gesture.points.length - 1]
-        if (Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y) >= 0.0015) gesture.points.push(point)
-        this.annotationCanvasContext?.lineTo(point.x * gesture.rect.width, point.y * gesture.rect.height)
+        if (Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y) >= 0.0015) {
+          gesture.points.push(point)
+          this.annotationCurveSourcePoints.push(point)
+        }
+        this.annotationCanvasContext?.lineTo(displayPoint.x * gesture.rect.width, displayPoint.y * gesture.rect.height)
         this.annotationCanvasContext?.stroke()
       } else {
         const x = Math.min(gesture.displayStartX, displayPoint.x)
@@ -2498,7 +2515,9 @@ export default Vue.extend({
         this.annotationGesture = undefined
         this.annotationCanvasContext = undefined
         this.annotationCurveCanvas = undefined
-        if (points.length >= 2) this.commitCurveAnnotation(points, gesture.sourcePageNumber)
+        const sourcePoints = this.annotationCurveSourcePoints.length >= 2 ? this.annotationCurveSourcePoints : points
+        this.annotationCurveSourcePoints = []
+        if (sourcePoints.length >= 2) this.commitCurveAnnotation(sourcePoints, gesture.sourcePageNumber)
         event.preventDefault()
         event.stopPropagation()
         return
@@ -2580,7 +2599,7 @@ export default Vue.extend({
       event.stopPropagation()
     },
     handleReflowWrapperClick(event: MouseEvent) {
-      if (this.annotationsVisible) return
+      if (this.annotationsVisible && this.annotationEditMode) return
       this.collapseControls()
     },
     collapseControls(): boolean {
