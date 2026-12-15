@@ -1031,6 +1031,10 @@ describe('ReflowedPage image preview gestures', () => {
     expect(annotation.sourceRect.y).toBeCloseTo(0.5)
     expect(annotation.sourceRect.w).toBeCloseTo(0.5)
     expect(annotation.sourceRect.h).toBeCloseTo(0.45)
+    expect(annotation.startPoint.x).toBeCloseTo(0.4)
+    expect(annotation.startPoint.y).toBeCloseTo(0.5)
+    expect(annotation.endPoint.x).toBeCloseTo(0.9)
+    expect(annotation.endPoint.y).toBeCloseTo(0.95)
   })
 
   test('keeps navigation actions on one row and leaves annotation access in the settings tab', () => {

@@ -15,8 +15,18 @@ export interface ReflowAnnotation {
   text?: string,
   color?: string,
   points?: Array<{x: number, y: number}>,
+  startPoint?: {x: number, y: number},
+  endPoint?: {x: number, y: number},
   createdAt: string,
   updatedAt: string,
+}
+
+export function normalizeReflowAnnotationPoint(point: any): {x: number, y: number} | undefined {
+  const x = Number(point?.x)
+  const y = Number(point?.y)
+  return Number.isFinite(x) && Number.isFinite(y)
+    ? {x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y))}
+    : undefined
 }
 
 export function normalizeReflowAnnotationRect(rect: Partial<ReflowAnnotationRect>): ReflowAnnotationRect {
@@ -55,6 +65,8 @@ export function normalizeReflowAnnotations(value: unknown): ReflowAnnotation[] {
       text: type === 'text' ? String((raw as any).text || '') : undefined,
       color: String((raw as any).color || '#f59e0b'),
       points: type === 'curve' ? points : undefined,
+      startPoint: normalizeReflowAnnotationPoint((raw as any).startPoint),
+      endPoint: normalizeReflowAnnotationPoint((raw as any).endPoint),
       createdAt: String((raw as any).createdAt || new Date().toISOString()),
       updatedAt: String((raw as any).updatedAt || new Date().toISOString()),
     } as ReflowAnnotation]

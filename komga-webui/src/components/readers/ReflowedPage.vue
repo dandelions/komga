@@ -927,6 +927,7 @@ import Vue from 'vue'
 import ReflowAnnotationEditor from '@/components/readers/ReflowAnnotationEditor.vue'
 import {PageDtoWithUrl} from '@/types/komga-books'
 import {
+  normalizeReflowAnnotationPoint,
   normalizeReflowAnnotationRect,
   normalizeReflowAnnotations,
   ReflowAnnotation,
@@ -2232,6 +2233,31 @@ export default Vue.extend({
       const rect = displayCoordinates || typeof this.annotationRenderRect !== 'function'
         ? annotation.sourceRect
         : this.annotationRenderRect(annotation)
+      if (annotation.type === 'line' || annotation.type === 'wavy') {
+        const start = annotation.startPoint
+        const end = annotation.endPoint
+        const wrapper = this.$refs.reflowWrapper as HTMLElement | undefined
+        const candidates = wrapper
+          ? Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
+            .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
+          : []
+        if (start && end && candidates.length > 0 && !displayCoordinates && typeof this.annotationDisplayPointFromSource === 'function') {
+          const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
+          const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+          const wrapperRect = wrapper!.getBoundingClientRect()
+          const displayStart = this.annotationDisplayPointFromSource(start, candidates, wrapperRect, sourceWidth, sourceHeight)
+          const displayEnd = this.annotationDisplayPointFromSource(end, candidates, wrapperRect, sourceWidth, sourceHeight)
+          const x = Math.min(displayStart.x, displayEnd.x)
+          const y = Math.min(displayStart.y, displayEnd.y)
+          return {
+            left: `${x * 100}%`,
+            top: `${y * 100}%`,
+            width: `${Math.max(0.001, Math.abs(displayEnd.x - displayStart.x)) * 100}%`,
+            height: `${Math.max(0.001, Math.abs(displayEnd.y - displayStart.y)) * 100}%`,
+            color: annotation.color || '#f59e0b',
+          }
+        }
+      }
       if (annotation.type === 'text') {
         return {
           left: `${(rect.x + rect.w / 2) * 100}%`,
@@ -2534,7 +2560,14 @@ export default Vue.extend({
         w: Math.abs(sourcePoint.x - gesture.startX),
         h: Math.abs(sourcePoint.y - gesture.startY),
       })
-      const sourceDraft = {...draft, sourceRect}
+      const sourceDraft = {
+        ...draft,
+        sourceRect,
+        ...((draft.type === 'line' || draft.type === 'wavy') ? {
+          startPoint: normalizeReflowAnnotationPoint({x: gesture.startX, y: gesture.startY}),
+          endPoint: normalizeReflowAnnotationPoint(sourcePoint),
+        } : {}),
+      }
       this.annotationGesture = undefined
       this.annotationDraft = undefined
       const width = sourceDraft.sourceRect.w
