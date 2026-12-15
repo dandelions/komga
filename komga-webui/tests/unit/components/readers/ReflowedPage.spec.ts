@@ -923,6 +923,18 @@ describe('ReflowedPage image preview gestures', () => {
     expect(point.y).toBeCloseTo(0.575)
   })
 
+  test('uses all source page items when text scale changes the visible word blocks', () => {
+    const dimensions = methods.annotationSourceDimensions.call({
+      paginationItems: [
+        {type: 'word', sourcePageNumber: 12, x: 10, y: 20, w: 40, h: 50},
+        {type: 'word', sourcePageNumber: 12, x: 400, y: 900, w: 80, h: 120},
+        {type: 'word', sourcePageNumber: 13, x: 900, y: 1000, w: 20, h: 20},
+      ],
+    }, 12, [{dataset: {sourceX: '10', sourceY: '20', sourceW: '40', sourceH: '50'}}])
+
+    expect(dimensions).toEqual({width: 480, height: 1020})
+  })
+
   test('centers text annotation icons on their source rectangles without sizing them as boxes', () => {
     const style = methods.annotationStyle.call({}, {
       type: 'text',

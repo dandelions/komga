@@ -3799,6 +3799,8 @@ class PdfPageReflowService(
       w = outputWidth,
       h = outputHeight,
       height = outputHeight * textScale,
+      sourceWidth = image.width,
+      sourceHeight = image.height,
     )
   }
 
@@ -3828,6 +3830,8 @@ class PdfPageReflowService(
       w = block.w,
       h = outputHeight,
       height = outputHeight * textScale,
+      sourceWidth = image.width,
+      sourceHeight = image.height,
     )
   }
 

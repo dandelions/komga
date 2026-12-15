@@ -672,6 +672,8 @@
               :data-source-y="item.y"
               :data-source-w="item.w"
               :data-source-h="item.h"
+              :data-source-width="item.sourceWidth || item.workWidth"
+              :data-source-height="item.sourceHeight || item.workHeight"
               :style="wordBlockStyle(item)"
               @click="handleAnnotationWordClick($event, item)"
             />
@@ -685,6 +687,8 @@
               :data-source-y="item.y"
               :data-source-w="item.w"
               :data-source-h="item.h"
+              :data-source-width="item.sourceWidth || item.workWidth"
+              :data-source-height="item.sourceHeight || item.workHeight"
               :style="wordBlockStyle(item)"
               alt=""
               @click="handleAnnotationWordClick($event, item)"
@@ -735,6 +739,8 @@
               :data-source-y="item.y"
               :data-source-w="item.w"
               :data-source-h="item.h"
+              :data-source-width="item.sourceWidth || item.workWidth"
+              :data-source-height="item.sourceHeight || item.workHeight"
               :style="wordBlockStyle(item)"
               @click="handleAnnotationWordClick($event, item)"
             />
@@ -748,6 +754,8 @@
               :data-source-y="item.y"
               :data-source-w="item.w"
               :data-source-h="item.h"
+              :data-source-width="item.sourceWidth || item.workWidth"
+              :data-source-height="item.sourceHeight || item.workHeight"
               :style="wordBlockStyle(item)"
               alt=""
               @click="handleAnnotationWordClick($event, item)"
@@ -1066,6 +1074,8 @@ type RenderedWordBlock = WordBlock & {
   pageTextureBlob?: Blob,
   workWidth?: number,
   workHeight?: number,
+  sourceWidth?: number,
+  sourceHeight?: number,
   height: number,
   width?: number,
 }
@@ -2069,6 +2079,13 @@ export default Vue.extend({
       },
       deep: true,
     },
+    textScalePercent() {
+      if (this.deferReflow || this.cropMode || this.preload) return
+      if (this.reflowItems.length > 0) {
+        this.rescaleReflowItems()
+        this.repaginate(false)
+      }
+    },
     deferReflow(defer) {
       if (defer) {
         this.controlsCollapsed = false
@@ -2242,8 +2259,9 @@ export default Vue.extend({
             .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
           : []
         if (start && end && candidates.length > 0 && !displayCoordinates && typeof this.annotationDisplayPointFromSource === 'function') {
-          const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
-          const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+          const dimensions = this.annotationSourceDimensions(annotation.sourcePageNumber, candidates)
+          const sourceWidth = dimensions.width
+          const sourceHeight = dimensions.height
           const wrapperRect = wrapper!.getBoundingClientRect()
           const displayStart = this.annotationDisplayPointFromSource(start, candidates, wrapperRect, sourceWidth, sourceHeight)
           const displayEnd = this.annotationDisplayPointFromSource(end, candidates, wrapperRect, sourceWidth, sourceHeight)
@@ -2273,6 +2291,31 @@ export default Vue.extend({
         height: `${rect.h * 100}%`,
         color: annotation.color || '#f59e0b',
       }
+    },
+    annotationSourceItems(sourcePageNumber: number): Array<{x?: number, y?: number, w?: number, h?: number, sourceWidth?: number, sourceHeight?: number}> {
+      const items = Array.isArray(this.paginationItems) ? this.paginationItems : []
+      return items.filter(item => item.type === 'word' && Number(item.sourcePageNumber) === sourcePageNumber) as Array<{x?: number, y?: number, w?: number, h?: number, sourceWidth?: number, sourceHeight?: number}>
+    },
+    annotationSourceDimensions(sourcePageNumber: number, candidates: HTMLElement[]): {width: number, height: number} {
+      const items = this.annotationSourceItems(sourcePageNumber)
+      const itemWithDimensions = items.find(item => Number(item.sourceWidth) > 0 && Number(item.sourceHeight) > 0) as ({sourceWidth?: number, sourceHeight?: number} | undefined)
+      if (itemWithDimensions) {
+        return {
+          width: Math.max(1, Number(itemWithDimensions.sourceWidth)),
+          height: Math.max(1, Number(itemWithDimensions.sourceHeight)),
+        }
+      }
+      const sourceWidth = Math.max(
+        1,
+        ...items.map(item => Number(item.x || 0) + Number(item.w || 0)),
+        ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)),
+      )
+      const sourceHeight = Math.max(
+        1,
+        ...items.map(item => Number(item.y || 0) + Number(item.h || 0)),
+        ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)),
+      )
+      return {width: sourceWidth, height: sourceHeight}
     },
     annotationDisplayPointFromSource(point: {x: number, y: number}, candidates: HTMLElement[], wrapperRect: DOMRect, sourceWidth: number, sourceHeight: number): {x: number, y: number} {
       const sourceX = point.x * sourceWidth
@@ -2315,8 +2358,9 @@ export default Vue.extend({
       const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
         .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
       if (candidates.length === 0) return fallback
-      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
-      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const dimensions = this.annotationSourceDimensions(annotation.sourcePageNumber, candidates)
+      const sourceWidth = dimensions.width
+      const sourceHeight = dimensions.height
       const wrapperRect = wrapper.getBoundingClientRect()
       const points = [
         {x: fallback.x, y: fallback.y},
@@ -2348,8 +2392,9 @@ export default Vue.extend({
       const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
         .filter(element => Number(element.dataset.sourcePage) === annotation.sourcePageNumber)
       if (candidates.length === 0) return points
-      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
-      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const dimensions = this.annotationSourceDimensions(annotation.sourcePageNumber, candidates)
+      const sourceWidth = dimensions.width
+      const sourceHeight = dimensions.height
       const wrapperRect = wrapper.getBoundingClientRect()
       return points.map(point => this.annotationDisplayPointFromSource(point, candidates, wrapperRect, sourceWidth, sourceHeight))
     },
@@ -2419,8 +2464,9 @@ export default Vue.extend({
       const candidates = Array.from(wrapper.querySelectorAll<HTMLElement>('.word-block[data-source-page]'))
         .filter(element => Number(element.dataset.sourcePage) === sourcePageNumber)
       if (candidates.length === 0) return this.annotationPoint(event, target)
-      const sourceWidth = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceX || 0) + Number(element.dataset.sourceW || 0)))
-      const sourceHeight = Math.max(1, ...candidates.map(element => Number(element.dataset.sourceY || 0) + Number(element.dataset.sourceH || 0)))
+      const dimensions = this.annotationSourceDimensions(sourcePageNumber, candidates)
+      const sourceWidth = dimensions.width
+      const sourceHeight = dimensions.height
       const containing = candidates.find(candidate => {
         const rect = candidate.getBoundingClientRect()
         return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
@@ -2864,7 +2910,11 @@ export default Vue.extend({
       this.forceReflowOnce = false
 
       if (!forceReflow && Array.isArray(this.cachedItems)) {
-        this.reflowItems = this.cachedItems
+        const sourceWidth = this.cachedWorkWidth || 0
+        const sourceHeight = this.cachedWorkHeight || 0
+        this.reflowItems = this.cachedItems.map(item => item.type === 'word' && sourceWidth > 0 && sourceHeight > 0 && !(item as any).sourceWidth
+          ? {...item, sourceWidth, sourceHeight}
+          : item)
         this.pageBackground = this.cachedPageBackground || '#fff'
         this.transferStats = this.cachedTransferStats
         this.localPageTextureBlob = this.cachedPageTextureBlob
@@ -2904,7 +2954,11 @@ export default Vue.extend({
             cacheReadMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - reflowStartedAt),
             items: entry.items.length,
           })
-          this.reflowItems = entry.items
+          const sourceWidth = entry.workWidth || 0
+          const sourceHeight = entry.workHeight || 0
+          this.reflowItems = entry.items.map(item => item.type === 'word' && sourceWidth > 0 && sourceHeight > 0 && !(item as any).sourceWidth
+            ? {...item, sourceWidth, sourceHeight}
+            : item)
           this.pageBackground = entry.pageBackground || '#fff'
           this.revokeLocalPageTextureUrl()
           this.localPageTextureBlob = entry.pageTextureBlob
@@ -3035,7 +3089,11 @@ export default Vue.extend({
             }
             this.localTextureWidth = workerResult.workWidth || imageData.width
             this.localTextureHeight = workerResult.workHeight || imageData.height
-            this.reflowItems = workerResult.items as ReflowItem[]
+            const sourceWidth = workerResult.workWidth || imageData.width
+            const sourceHeight = workerResult.workHeight || imageData.height
+            this.reflowItems = (workerResult.items as ReflowItem[]).map(item => item.type === 'word'
+              ? {...item, sourceWidth, sourceHeight}
+              : item)
             const repaginateStartedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
             if (!this.preload) {
               void this.persistLocalReflowResult()
@@ -3133,7 +3191,11 @@ export default Vue.extend({
         }
         if (requestId !== this.requestId) return
         this.transferStats = this.localTransferStats()
-        this.reflowItems = this.joinRegionReflowItems(regionItems)
+        const sourceWidth = this.localTextureWidth || canvas.width
+        const sourceHeight = this.localTextureHeight || canvas.height
+        this.reflowItems = this.joinRegionReflowItems(regionItems).map(item => item.type === 'word' && !(item as any).sourceWidth
+          ? {...item, sourceWidth, sourceHeight}
+          : item)
         if (!this.preload && this.reflowItems.length > 0) void this.persistLocalReflowResult()
         if (this.reflowItems.length === 0 && canvas.width >= 2 && canvas.height >= 2) {
           const sliceCanvas = document.createElement('canvas')

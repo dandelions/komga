@@ -31,6 +31,8 @@ export function mergeReflowContinuationItems<T extends ReflowStreamItem>(
       pageTextureBlob: (item as any).pageTextureBlob || continuation.pageTextureBlob,
       workWidth: (item as any).workWidth || continuation.workWidth,
       workHeight: (item as any).workHeight || continuation.workHeight,
+      sourceWidth: (item as any).sourceWidth || continuation.workWidth,
+      sourceHeight: (item as any).sourceHeight || continuation.workHeight,
     } as T))
     while (continuationItems[0]?.type === 'break') continuationItems.shift()
     while (continuationItems[continuationItems.length - 1]?.type === 'break') continuationItems.pop()
