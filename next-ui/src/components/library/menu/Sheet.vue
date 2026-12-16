@@ -28,13 +28,17 @@ const { library } = defineProps<{
   library: LibraryDto
 }>()
 
-const main = [LibraryAction.Scan, LibraryAction.ScanOnly] as LibraryAction[]
+const main = [
+  LibraryAction.Scan,
+  LibraryAction.ScanOnly,
+  LibraryAction.Analyze,
+  LibraryAction.AnalyzeMinimal,
+] as LibraryAction[]
 const management = [
   LibraryAction.Edit,
   LibraryAction.ScanDeep,
   LibraryAction.RefreshMetadata,
   LibraryAction.EmptyTrash,
-  LibraryAction.Analyze,
   LibraryAction.Delete,
 ] as LibraryAction[]
 

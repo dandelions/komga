@@ -1872,7 +1872,9 @@ export type BookAnalyzeData = {
     path: {
         bookId: string;
     };
-    query?: never;
+    query?: {
+        scanMode?: ScanModeEnum;
+    };
     url: '/api/v1/books/{bookId}/analyze';
 };
 
@@ -3522,7 +3524,9 @@ export type LibraryAnalyzeData = {
     path: {
         libraryId: string;
     };
-    query?: never;
+    query?: {
+        scanMode?: ScanModeEnum;
+    };
     url: '/api/v1/libraries/{libraryId}/analyze';
 };
 

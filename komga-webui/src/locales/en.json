@@ -1087,6 +1087,8 @@
     "add_to_collection": "Add to collection",
     "add_to_readlist": "Add to read list",
     "analyze": "Analyze",
+    "analyze_full": "Analyze fully",
+    "analyze_minimal": "Analyze minimally",
     "bulk_edit_metadata": "Bulk edit metadata",
     "delete": "Delete",
     "deselect_all": "Deselect all",

@@ -5,6 +5,7 @@ export const LibraryAction = {
   Edit: 'EDIT',
   RefreshMetadata: 'REFRESH_METADATA',
   Analyze: 'ANALYZE',
+  AnalyzeMinimal: 'ANALYZE_MINIMAL',
   Delete: 'DELETE',
   EmptyTrash: 'EMPTY_TRASH',
 } as const

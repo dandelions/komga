@@ -1087,6 +1087,8 @@
     "add_to_collection": "添加到合集",
     "add_to_readlist": "添加到阅读列表",
     "analyze": "分析",
+    "analyze_full": "完整分析",
+    "analyze_minimal": "最小分析",
     "bulk_edit_metadata": "批量编辑元数据",
     "delete": "删除",
     "deselect_all": "取消选中所有",

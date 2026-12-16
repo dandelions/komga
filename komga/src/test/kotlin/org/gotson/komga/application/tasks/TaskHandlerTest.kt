@@ -88,12 +88,12 @@ class TaskHandlerTest {
     val library = makeLibrary(id = "library-scan-only")
     every { libraryRepository.findByIdOrNull(library.id) } returns library
     every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
-    every { libraryContentLifecycle.scanRootFolder(library, false) } returns
+    every { libraryContentLifecycle.scanRootFolder(library, false, true) } returns
       LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
 
     taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, scanOnly = true))
 
-    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false) }
+    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, true) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownOutdatedAndErrorBooks(any<Library>()) }
@@ -130,16 +130,17 @@ class TaskHandlerTest {
   }
 
   @Test
-  fun `given scan-only task reaches daily file limit then continuation remains scan-only`() {
+  fun `given scan-only task bypasses quota and never schedules a continuation`() {
     val library = makeLibrary(id = "limited-scan-only")
     every { libraryRepository.findByIdOrNull(library.id) } returns library
     every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
-    every { libraryContentLifecycle.scanRootFolder(library, false) } returns
-      LibraryScanSummary(limited = true, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
+    every { libraryContentLifecycle.scanRootFolder(library, false, true) } returns
+      LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
 
     taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, priority = 7, scanOnly = true))
 
-    verify(exactly = 1) { taskEmitter.scanLibraryTomorrow(library.id, false, 7, true) }
+    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, true) }
+    verify(exactly = 0) { taskEmitter.scanLibraryTomorrow(any(), any(), any()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
   }
@@ -281,6 +282,17 @@ class TaskHandlerTest {
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.repairExtensions(any(), any()) }
+  }
+
+  @Test
+  fun `given minimal analysis task when handling analyze task then minimal mode is passed to lifecycle`() {
+    val book = makeBook("book1", id = "book1")
+    every { bookRepository.findByIdOrNull(book.id) } returns book
+    every { bookLifecycle.analyzeAndPersist(book, forceFull = false, minimal = true) } returns emptySet()
+
+    taskHandler.handleTask(Task.AnalyzeBook(book.id, priority = 7, groupId = book.seriesId, minimal = true))
+
+    verify(exactly = 1) { bookLifecycle.analyzeAndPersist(book, forceFull = false, minimal = true) }
   }
 
   @Test

@@ -55,13 +55,15 @@ class TaskHandler(
           is Task.ScanLibrary ->
             libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
               listOfNotNull(library.takeIf { it.root != null }).forEach {
-                val scanSummary = libraryContentLifecycle.scanRootFolder(it, task.scanDeep)
+                val scanSummary = if (task.scanOnly) {
+                  libraryContentLifecycle.scanRootFolder(it, task.scanDeep, scanOnly = true)
+                } else {
+                  libraryContentLifecycle.scanRootFolder(it, task.scanDeep)
+                }
                 if (taskCancelled(task, owner)) return@measureTime
                 if (scanSummary.limited) {
-                  logger.info { "Daily scan file limit reached for library '${it.name}', scheduling continuation tomorrow" }
-                  if (task.scanOnly) {
-                    taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority, scanOnly = true)
-                  } else {
+                  if (!task.scanOnly) {
+                    logger.info { "Daily scan file limit reached for library '${it.name}', scheduling continuation tomorrow" }
                     taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority)
                   }
                 }
@@ -118,7 +120,7 @@ class TaskHandler(
               if (book.deletedDate != null) {
                 logger.info { "Skipping task $task: Book is deleted" }
               } else {
-                val actions = bookLifecycle.analyzeAndPersist(book, forceFull = task.forceFull)
+                val actions = bookLifecycle.analyzeAndPersist(book, forceFull = task.forceFull, minimal = task.minimal)
                 if (taskCancelled(task, owner)) return@measureTime
                 if (actions.contains(BookAction.GENERATE_THUMBNAIL)) taskEmitter.generateBookThumbnail(book.id, priority = task.priority + 1)
                 if (actions.contains(BookAction.REFRESH_METADATA)) taskEmitter.refreshBookMetadata(book, priority = task.priority + 1)

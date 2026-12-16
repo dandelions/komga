@@ -44,12 +44,11 @@ class TaskEmitter(
     libraryId: String,
     scanDeep: Boolean = false,
     priority: Int = DEFAULT_PRIORITY,
-    scanOnly: Boolean = false,
   ) {
     val tomorrow = LibraryScanDailyFileLimitTime.nextResetDate()
     val availableAt = LibraryScanDailyFileLimitTime.nextResetAtUtc()
 
-    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority, continuationDate = tomorrow.toString(), scanOnly = scanOnly), availableAt)
+    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority, continuationDate = tomorrow.toString()), availableAt)
   }
 
   fun emptyTrash(
@@ -286,6 +285,27 @@ class TaskEmitter(
       .filterNot { it.deletedDate != null }
       .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = true) }
       .let { submitTasks(it) }
+  }
+
+  fun analyzeBooksMinimal(
+    books: Collection<Book>,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    books
+      .filterNot { it.deletedDate != null }
+      .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = false, minimal = true) }
+      .let { submitTasks(it) }
+  }
+
+  fun analyzeBookMinimal(
+    book: Book,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    if (book.deletedDate != null) {
+      logger.info { "Skipping analysis task for deleted book: $book" }
+      return
+    }
+    submitTask(Task.AnalyzeBook(book.id, priority, book.seriesId, forceFull = false, minimal = true))
   }
 
   fun completePartialBookAnalysis(bookId: String, priority: Int = LOW_PRIORITY) {

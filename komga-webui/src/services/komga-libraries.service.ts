@@ -85,9 +85,9 @@ export default class KomgaLibrariesService {
     }
   }
 
-  async analyzeLibrary(library: LibraryDto, search?: BookSearch) {
+  async analyzeLibrary(library: LibraryDto, search?: BookSearch, scanMode: 'FULL' | 'MINIMAL' = 'FULL') {
     try {
-      await this.http.post(`${API_LIBRARIES}/${library.id}/analyze`, search)
+      await this.http.post(`${API_LIBRARIES}/${library.id}/analyze`, search, {params: {scanMode}})
     } catch (e) {
       let msg = `An error occurred while trying to analyze library '${library.name}'`
       if (e.response.data.message) {

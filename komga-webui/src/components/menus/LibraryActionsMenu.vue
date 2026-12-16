@@ -17,7 +17,10 @@
           <v-list-item-title>{{ $t('menu.scan_library_files_only') }}</v-list-item-title>
         </v-list-item>
         <v-list-item @click="confirmAnalyzeModal = true" v-if="isAdmin">
-          <v-list-item-title>{{ $t('menu.analyze') }}</v-list-item-title>
+          <v-list-item-title>{{ $t('menu.analyze_full') }}</v-list-item-title>
+        </v-list-item>
+        <v-list-item @click="confirmAnalyzeMinimalModal = true" v-if="isAdmin">
+          <v-list-item-title>{{ $t('menu.analyze_minimal') }}</v-list-item-title>
         </v-list-item>
         <v-list-item v-if="isAdmin" @click="toggleIncludeChildren">
           <v-list-item-action><v-checkbox :input-value="includeChildren" hide-details @click.stop="toggleIncludeChildren"/></v-list-item-action>
@@ -43,10 +46,18 @@
 
     <confirmation-dialog
       v-model="confirmAnalyzeModal"
-      :title="$t('dialog.analyze_library.title')"
+      :title="$t('menu.analyze_full')"
       :body="$t('dialog.analyze_library.body')"
-      :button-confirm="$t('dialog.analyze_library.button_confirm')"
+      :button-confirm="$t('menu.analyze_full')"
       @confirm="analyze"
+    />
+
+    <confirmation-dialog
+      v-model="confirmAnalyzeMinimalModal"
+      :title="$t('menu.analyze_minimal')"
+      :body="$t('dialog.analyze_library.body')"
+      :button-confirm="$t('menu.analyze_minimal')"
+      @confirm="analyze('MINIMAL')"
     />
 
     <confirmation-dialog
@@ -89,6 +100,7 @@ export default Vue.extend({
   data: () => {
     return {
       confirmAnalyzeModal: false,
+      confirmAnalyzeMinimalModal: false,
       confirmRefreshMetadataModal: false,
       confirmEmptyTrash: false,
       includeChildren: false,
@@ -126,9 +138,9 @@ export default Vue.extend({
       const libraries = this.includeChildren ? [this.library, ...this.childLibraries()] : [this.library]
       libraries.forEach(library => this.$komgaLibraries.scanLibrary(library, scanDeep, scanOnly))
     },
-    analyze() {
+    analyze(scanMode: 'FULL' | 'MINIMAL' = 'FULL') {
       const libraries = this.includeChildren ? [this.library, ...this.childLibraries()] : [this.library]
-      libraries.forEach(library => this.$komgaLibraries.analyzeLibrary(library, this.analyzeSearch))
+      libraries.forEach(library => this.$komgaLibraries.analyzeLibrary(library, this.analyzeSearch, scanMode))
     },
     refreshMetadata() {
       this.$komgaLibraries.refreshMetadata(this.library)

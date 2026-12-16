@@ -117,10 +117,13 @@ export const useScanLibrary = defineMutation(() =>
 
 export const useAnalyzeLibrary = defineMutation(() =>
   useMutation({
-    mutation: (libraryId: string) =>
+    mutation: ({ libraryId, scanMode }: { libraryId: string; scanMode?: 'FULL' | 'MINIMAL' }) =>
       komgaLibraryAnalyze({
         path: {
           libraryId: libraryId,
+        },
+        query: {
+          scanMode,
         },
       }),
   }),

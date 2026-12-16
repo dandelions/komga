@@ -65,6 +65,7 @@ import org.gotson.komga.interfaces.api.rest.dto.PageDto
 import org.gotson.komga.interfaces.api.rest.dto.R2Positions
 import org.gotson.komga.interfaces.api.rest.dto.ReadListDto
 import org.gotson.komga.interfaces.api.rest.dto.ReadProgressUpdateDto
+import org.gotson.komga.interfaces.api.rest.dto.ScanModeDto
 import org.gotson.komga.interfaces.api.rest.dto.ThumbnailBookDto
 import org.gotson.komga.interfaces.api.rest.dto.patch
 import org.gotson.komga.interfaces.api.rest.dto.restrictUrl
@@ -996,9 +997,14 @@ class BookController(
   @ResponseStatus(HttpStatus.ACCEPTED)
   fun bookAnalyze(
     @PathVariable bookId: String,
+    @RequestParam(required = false) scanMode: ScanModeDto? = null,
   ) {
     bookRepository.findByIdOrNull(bookId)?.let { book ->
-      taskEmitter.analyzeBook(book, HIGH_PRIORITY)
+      if (scanMode == ScanModeDto.MINIMAL) {
+        taskEmitter.analyzeBookMinimal(book, HIGH_PRIORITY)
+      } else {
+        taskEmitter.analyzeBook(book, HIGH_PRIORITY)
+      }
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
   }
 

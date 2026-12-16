@@ -112,15 +112,28 @@ export function useLibraryActions(
           },
           {
             title: intl.formatMessage({
-              description: 'Library menu: manage > analyze',
-              defaultMessage: 'Analyze',
+              description: 'Library menu: analyze all books fully',
+              defaultMessage: 'Analyze fully',
               id: 'E5ZMyt',
             }),
             action: LibraryAction.Analyze,
             onMouseenter: (event: Event) =>
               (dialogConfirm.value.activator = event.currentTarget as Element),
             onClick: () => {
-              analyzeLibrary()
+              analyzeLibrary('FULL')
+            },
+          },
+          {
+            title: intl.formatMessage({
+              description: 'Library menu: analyze all books minimally',
+              defaultMessage: 'Analyze minimally',
+              id: 'L8jQpR',
+            }),
+            action: LibraryAction.AnalyzeMinimal,
+            onMouseenter: (event: Event) =>
+              (dialogConfirm.value.activator = event.currentTarget as Element),
+            onClick: () => {
+              analyzeLibrary('MINIMAL')
             },
           },
           {
@@ -286,11 +299,11 @@ export function useLibraryActions(
     return includeChildren ? getLibraryDescendants(current, allLibraries.value || []) : [current]
   }
 
-  function analyzeLibrary() {
+  function analyzeLibrary(scanMode: 'FULL' | 'MINIMAL' = 'FULL') {
     dialogConfirm.value.dialogProps = {
       title: intl.formatMessage({
         description: 'Library analyze dialog: title',
-        defaultMessage: 'Analyze library',
+        defaultMessage: scanMode === 'MINIMAL' ? 'Analyze library minimally' : 'Analyze library fully',
         id: '5JGOUU',
       }),
       subtitle: toValue(library).name,
@@ -299,7 +312,7 @@ export function useLibraryActions(
       color: 'primary',
       okText: intl.formatMessage({
         description: 'Library analyze dialog: confirm button',
-        defaultMessage: 'Analyze',
+        defaultMessage: scanMode === 'MINIMAL' ? 'Analyze minimally' : 'Analyze fully',
         id: 'jN3N1Q',
       }),
       closeOnSave: true,
@@ -321,9 +334,9 @@ export function useLibraryActions(
     }
     dialogConfirm.value.callback = (result: DialogResult) => {
       if (result === 'confirm') {
-        targetLibraries().forEach((target) => mutateAnalyze(target.id))
+        targetLibraries().forEach((target) => mutateAnalyze({ libraryId: target.id, scanMode }))
       }
-      callback(LibraryAction.Analyze)
+      callback(scanMode === 'MINIMAL' ? LibraryAction.AnalyzeMinimal : LibraryAction.Analyze)
     }
   }
   //endregion

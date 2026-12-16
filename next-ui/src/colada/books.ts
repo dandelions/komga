@@ -137,6 +137,9 @@ export const useAnalyzeBook = defineMutation(() =>
         path: {
           bookId: bookId,
         },
+        query: {
+          scanMode: 'FULL',
+        },
       }),
   }),
 )

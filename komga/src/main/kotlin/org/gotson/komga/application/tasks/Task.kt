@@ -24,7 +24,7 @@ sealed class Task(
     val continuationDate: String? = null,
     val scanOnly: Boolean = false,
   ) : Task(priority) {
-    override val uniqueId = "SCAN_LIBRARY_${libraryId}_DEEP_$scanDeep_ONLY_$scanOnly${continuationDate?.let { "_CONTINUE_$it" } ?: ""}"
+    override val uniqueId = "SCAN_LIBRARY_${libraryId}_DEEP_$scanDeep${if (scanOnly) "_ONLY" else ""}${continuationDate?.let { "_CONTINUE_$it" } ?: ""}"
 
     override fun toString(): String = "ScanLibrary(libraryId='$libraryId', scanDeep='$scanDeep', scanOnly='$scanOnly', priority='$priority', continuationDate=$continuationDate)"
   }
@@ -70,10 +70,11 @@ sealed class Task(
     priority: Int = DEFAULT_PRIORITY,
     groupId: String,
     val forceFull: Boolean = false,
+    val minimal: Boolean = false,
   ) : Task(priority, groupId) {
-    override val uniqueId = "ANALYZE_BOOK_$bookId"
+    override val uniqueId = "ANALYZE_BOOK_$bookId${if (minimal) "_MINIMAL" else ""}"
 
-    override fun toString(): String = "AnalyzeBook(bookId='$bookId', priority='$priority')"
+    override fun toString(): String = "AnalyzeBook(bookId='$bookId', priority='$priority', forceFull='$forceFull', minimal='$minimal')"
   }
 
   class CompletePartialBookAnalysis(

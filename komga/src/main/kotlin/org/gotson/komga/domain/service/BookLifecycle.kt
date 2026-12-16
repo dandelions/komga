@@ -100,7 +100,7 @@ class BookLifecycle(
     return setOf(BookAction.GENERATE_THUMBNAIL, BookAction.REFRESH_METADATA)
   }
 
-  fun analyzeAndPersist(book: Book, forceFull: Boolean = false): Set<BookAction> {
+  fun analyzeAndPersist(book: Book, forceFull: Boolean = false, minimal: Boolean = false): Set<BookAction> {
     logger.info { "Analyze and persist book: $book" }
     if (bookContentRepository.findContentBookIdOrNull(book.id) != null) {
       logger.info { "Skip analysis for book with shared content: $book" }
@@ -108,11 +108,12 @@ class BookLifecycle(
     }
     val library = libraryRepository.findById(book.libraryId)
     val previous = mediaRepository.findByIdOrNull(book.id)
-    if (!forceFull && library.scanMode == Library.ScanMode.MINIMAL && previous?.status == Media.Status.READY) {
+    val effectiveMinimal = minimal || (!forceFull && library.scanMode == Library.ScanMode.MINIMAL)
+    if (!forceFull && !minimal && effectiveMinimal && previous?.status == Media.Status.READY) {
       logger.info { "Skipping minimal analysis for already complete book: $book" }
       return emptySet()
     }
-    val media = analyzeWithTimeout(book, library.analyzeDimensions, library.scanMode == Library.ScanMode.MINIMAL && !forceFull)
+    val media = analyzeWithTimeout(book, library.analyzeDimensions, effectiveMinimal && !forceFull)
 
     transactionTemplate.executeWithoutResult {
       // if the number of pages has changed, delete all read progress for that book

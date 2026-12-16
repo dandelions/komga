@@ -206,6 +206,24 @@ class LibraryContentLifecycleTest(
     }
 
     @Test
+    fun `given scan-only mode when daily limit is exhausted then scan still proceeds without limiting`() {
+      val library = makeLibrary()
+      libraryRepository.insert(library)
+      komgaSettingsProvider.libraryScanDailyFileLimit = 0
+      try {
+        every { mockScanner.scanRootFolder(any()) } returns
+          mapOf(makeSeries(name = "series") to listOf(makeBook("book1"))).toScanResult()
+
+        val summary = libraryContentLifecycle.scanRootFolder(library, scanOnly = true)
+
+        assertThat(summary.limited).isFalse
+        assertThat(bookRepository.findAll()).hasSize(1)
+      } finally {
+        komgaSettingsProvider.libraryScanDailyFileLimit = null
+      }
+    }
+
+    @Test
     fun `given existing series when adding files and scanning then only updated books are persisted`() {
       // given
       val library = makeLibrary()

@@ -25,6 +25,7 @@ import org.gotson.komga.infrastructure.web.filePathToUrl
 import org.gotson.komga.interfaces.api.rest.dto.LibraryCreationDto
 import org.gotson.komga.interfaces.api.rest.dto.LibraryDto
 import org.gotson.komga.interfaces.api.rest.dto.LibraryUpdateDto
+import org.gotson.komga.interfaces.api.rest.dto.ScanModeDto
 import org.gotson.komga.interfaces.api.rest.dto.toDomain
 import org.gotson.komga.interfaces.api.rest.dto.toDto
 import org.springframework.data.domain.Pageable
@@ -254,6 +255,7 @@ class LibraryController(
   @Operation(summary = "Analyze a library")
   fun libraryAnalyze(
     @PathVariable libraryId: String,
+    @RequestParam(required = false) scanMode: ScanModeDto? = null,
     @RequestBody(required = false) search: BookSearch? = null,
   ) {
     findLeafLibrariesOrNull(libraryId)?.forEach { library ->
@@ -269,7 +271,11 @@ class LibraryController(
             SearchContext.empty(),
             Pageable.unpaged(),
           ).content
-      taskEmitter.analyzeBook(books, HIGH_PRIORITY)
+      if (scanMode == ScanModeDto.MINIMAL) {
+        taskEmitter.analyzeBooksMinimal(books, HIGH_PRIORITY)
+      } else {
+        taskEmitter.analyzeBook(books, HIGH_PRIORITY)
+      }
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
   }
 

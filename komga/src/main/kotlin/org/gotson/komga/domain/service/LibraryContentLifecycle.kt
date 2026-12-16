@@ -82,10 +82,11 @@ class LibraryContentLifecycle(
   fun scanRootFolder(
     library: Library,
     scanDeep: Boolean = false,
+    scanOnly: Boolean = false,
   ): LibraryScanSummary {
     logger.info { "Scan root folder for library: $library" }
     val scanLimitUsage =
-      if (library.scanBypassDailyFileLimit) {
+      if (scanOnly || library.scanBypassDailyFileLimit) {
         null
       } else {
         komgaSettingsProvider.libraryScanDailyFileLimitUsage()
