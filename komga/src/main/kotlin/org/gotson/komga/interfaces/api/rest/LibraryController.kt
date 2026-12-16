@@ -241,9 +241,10 @@ class LibraryController(
   fun libraryScan(
     @PathVariable libraryId: String,
     @RequestParam(required = false) deep: Boolean = false,
+    @RequestParam(required = false) scanOnly: Boolean = false,
   ) {
     libraryRepository.findByIdOrNull(libraryId)?.let { library ->
-      taskEmitter.scanLibrary(library.id, deep, HIGHEST_PRIORITY)
+      taskEmitter.scanLibrary(library.id, deep, HIGHEST_PRIORITY, scanOnly)
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
   }
 

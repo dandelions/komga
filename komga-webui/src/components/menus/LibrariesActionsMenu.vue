@@ -16,6 +16,9 @@
         <v-list-item @click="scan(true)" class="list-warning" v-if="isAdmin">
           <v-list-item-title>{{ $t('server.server_management.button_scan_libraries_deep') }}</v-list-item-title>
         </v-list-item>
+        <v-list-item @click="scan(false, true)" v-if="isAdmin">
+          <v-list-item-title>{{ $t('server.server_management.button_scan_libraries_only') }}</v-list-item-title>
+        </v-list-item>
         <v-list-item @click="confirmEmptyTrash = true" v-if="isAdmin">
           <v-list-item-title>{{ $t('server.server_management.button_empty_trash') }}</v-list-item-title>
         </v-list-item>
@@ -53,9 +56,9 @@ export default Vue.extend({
     reorder() {
       this.$emit('reorder')
     },
-    scan(scanDeep: boolean) {
+    scan(scanDeep: boolean, scanOnly: boolean = false) {
       this.$store.state.komgaLibraries.libraries.forEach(library => {
-        this.$komgaLibraries.scanLibrary(library, scanDeep)
+        this.$komgaLibraries.scanLibrary(library, scanDeep, scanOnly)
       })
     },
     emptyTrash() {

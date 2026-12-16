@@ -27,6 +27,7 @@ defineProps<{
 const main = [LibrariesAction.Reorder] as LibrariesAction[]
 const management = [
   LibrariesAction.ScanAll,
+  LibrariesAction.ScanAllOnly,
   LibrariesAction.EmptyTrashAll,
 ] as LibrariesAction[]
 

@@ -1,6 +1,7 @@
 export const LibraryAction = {
   Scan: 'SCAN',
   ScanDeep: 'SCAN_DEEP',
+  ScanOnly: 'SCAN_ONLY',
   Edit: 'EDIT',
   RefreshMetadata: 'REFRESH_METADATA',
   Analyze: 'ANALYZE',

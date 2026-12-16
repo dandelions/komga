@@ -1104,6 +1104,7 @@
     "update_hash": "Update file hash",
     "scan_library_files": "Scan library files",
     "scan_library_files_deep": "Scan library files (deep)",
+    "scan_library_files_only": "Scan library files only (do not analyze)",
     "select_all": "Select all",
     "unpin": "Unpin"
   },
@@ -1167,6 +1168,7 @@
       "button_empty_trash": "Empty trash for all libraries",
       "button_scan_libraries": "Scan all libraries",
       "button_scan_libraries_deep": "Scan all libraries (deep)",
+      "button_scan_libraries_only": "Scan all libraries only (do not analyze)",
       "button_shutdown": "Shut down",
       "download_log": "Download log file",
       "dialog_clear_ebook_conversion_cache": {

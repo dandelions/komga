@@ -49,6 +49,17 @@ export function useLibraryActions(
           },
           {
             title: intl.formatMessage({
+              description: 'Library menu: scan files without analyzing books',
+              defaultMessage: 'Scan library files only (do not analyze)',
+              id: 'WmQJqL',
+            }),
+            action: LibraryAction.ScanOnly,
+            onClick: () => {
+              scanLibrary(true)
+            },
+          },
+          {
+            title: intl.formatMessage({
               description: 'Library menu: manage > edit',
               defaultMessage: 'Edit',
               id: 'n4w2CE',
@@ -320,9 +331,9 @@ export function useLibraryActions(
   //region Scan
   const { mutate: mutateScan } = useScanLibrary()
 
-  function scanLibrary() {
-    targetLibraries().forEach((target) => mutateScan({ libraryId: target.id }))
-    callback(LibraryAction.Scan)
+  function scanLibrary(scanOnly = false) {
+    targetLibraries().forEach((target) => mutateScan({ libraryId: target.id, scanOnly }))
+    callback(scanOnly ? LibraryAction.ScanOnly : LibraryAction.Scan)
   }
 
   function scanDeep() {

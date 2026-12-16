@@ -102,13 +102,14 @@ export const useEmptyTrashLibrary = defineMutation(() =>
 
 export const useScanLibrary = defineMutation(() =>
   useMutation({
-    mutation: ({ libraryId, deep = false }: { libraryId: string; deep?: boolean }) =>
+    mutation: ({ libraryId, deep = false, scanOnly = false }: { libraryId: string; deep?: boolean; scanOnly?: boolean }) =>
       komgaLibraryScan({
         path: {
           libraryId: libraryId,
         },
         query: {
           deep: deep,
+          scanOnly: scanOnly,
         },
       }),
   }),

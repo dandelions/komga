@@ -84,6 +84,24 @@ class TaskHandlerTest {
   }
 
   @Test
+  fun `given scan-only task when handling scan task then analysis and post-processing are skipped`() {
+    val library = makeLibrary(id = "library-scan-only")
+    every { libraryRepository.findByIdOrNull(library.id) } returns library
+    every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
+    every { libraryContentLifecycle.scanRootFolder(library, false) } returns
+      LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
+
+    taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, scanOnly = true))
+
+    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false) }
+    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
+    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
+    verify(exactly = 0) { taskEmitter.analyzeUnknownOutdatedAndErrorBooks(any<Library>()) }
+    verify(exactly = 0) { taskEmitter.repairExtensions(any(), any()) }
+    verify(exactly = 0) { taskEmitter.findBooksToConvert(any(), any()) }
+  }
+
+  @Test
   fun `given library with root and children when handling scan task then the library itself is scanned`() {
     val library = makeLibrary(id = "parent")
     val child = makeLibrary(id = "child").copy(parentId = library.id)
@@ -109,6 +127,21 @@ class TaskHandlerTest {
     taskHandler.handleTask(Task.ScanLibrary(child.id, scanDeep = false))
 
     verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(child, false) }
+  }
+
+  @Test
+  fun `given scan-only task reaches daily file limit then continuation remains scan-only`() {
+    val library = makeLibrary(id = "limited-scan-only")
+    every { libraryRepository.findByIdOrNull(library.id) } returns library
+    every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
+    every { libraryContentLifecycle.scanRootFolder(library, false) } returns
+      LibraryScanSummary(limited = true, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
+
+    taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, priority = 7, scanOnly = true))
+
+    verify(exactly = 1) { taskEmitter.scanLibraryTomorrow(library.id, false, 7, true) }
+    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
+    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
   }
 
   @Test

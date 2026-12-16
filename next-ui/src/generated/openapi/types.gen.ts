@@ -3599,6 +3599,7 @@ export type LibraryScanData = {
     };
     query?: {
         deep?: boolean;
+        scanOnly?: boolean;
     };
     url: '/api/v1/libraries/{libraryId}/scan';
 };

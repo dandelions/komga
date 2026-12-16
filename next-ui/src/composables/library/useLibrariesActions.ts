@@ -43,6 +43,17 @@ export function useLibrariesActions(callback: (action: LibrariesAction) => void 
               scanAll()
             },
           },
+          {
+            title: intl.formatMessage({
+              description: 'Libraries menu: scan files without analyzing books',
+              defaultMessage: 'Scan all libraries only (do not analyze)',
+              id: 'w6jvKr',
+            }),
+            action: LibrariesAction.ScanAllOnly,
+            onClick: () => {
+              scanAll(true)
+            },
+          },
         ]
       : []),
     ...(isAdmin.value
@@ -67,9 +78,9 @@ export function useLibrariesActions(callback: (action: LibrariesAction) => void 
   //region Scan
   const { mutate: mutateScan } = useScanLibrary()
 
-  function scanAll() {
-    libraries.value?.forEach((it) => mutateScan({ libraryId: it.id }))
-    callback(LibrariesAction.ScanAll)
+  function scanAll(scanOnly = false) {
+    libraries.value?.forEach((it) => mutateScan({ libraryId: it.id, scanOnly }))
+    callback(scanOnly ? LibrariesAction.ScanAllOnly : LibrariesAction.ScanAll)
   }
   //endregion
 

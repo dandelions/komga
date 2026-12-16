@@ -1104,6 +1104,7 @@
     "update_hash": "更新文件哈希",
     "scan_library_files": "扫描库文件",
     "scan_library_files_deep": "扫描库文件（深度）",
+    "scan_library_files_only": "仅扫描库文件（不分析）",
     "select_all": "选择所有",
     "unpin": "取消固定"
   },
@@ -1167,6 +1168,7 @@
       "button_empty_trash": "清理所有库的垃圾",
       "button_scan_libraries": "扫描所有库",
       "button_scan_libraries_deep": "扫描所有库（深度）",
+      "button_scan_libraries_only": "仅扫描所有库（不分析）",
       "button_shutdown": "关闭服务器",
       "download_log": "下载日志文件",
       "dialog_clear_ebook_conversion_cache": {

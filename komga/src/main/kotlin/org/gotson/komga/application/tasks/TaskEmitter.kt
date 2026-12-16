@@ -35,19 +35,21 @@ class TaskEmitter(
     libraryId: String,
     scanDeep: Boolean = false,
     priority: Int = DEFAULT_PRIORITY,
+    scanOnly: Boolean = false,
   ) {
-    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority))
+    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority, scanOnly = scanOnly))
   }
 
   fun scanLibraryTomorrow(
     libraryId: String,
     scanDeep: Boolean = false,
     priority: Int = DEFAULT_PRIORITY,
+    scanOnly: Boolean = false,
   ) {
     val tomorrow = LibraryScanDailyFileLimitTime.nextResetDate()
     val availableAt = LibraryScanDailyFileLimitTime.nextResetAtUtc()
 
-    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority, continuationDate = tomorrow.toString()), availableAt)
+    submitTask(Task.ScanLibrary(libraryId, scanDeep, priority, continuationDate = tomorrow.toString(), scanOnly = scanOnly), availableAt)
   }
 
   fun emptyTrash(

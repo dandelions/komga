@@ -13,6 +13,9 @@
         <v-list-item @click="scan(true)" class="list-warning" v-if="isAdmin">
           <v-list-item-title>{{ $t('menu.scan_library_files_deep') }}</v-list-item-title>
         </v-list-item>
+        <v-list-item @click="scan(false, true)" v-if="isAdmin">
+          <v-list-item-title>{{ $t('menu.scan_library_files_only') }}</v-list-item-title>
+        </v-list-item>
         <v-list-item @click="confirmAnalyzeModal = true" v-if="isAdmin">
           <v-list-item-title>{{ $t('menu.analyze') }}</v-list-item-title>
         </v-list-item>
@@ -119,9 +122,9 @@ export default Vue.extend({
       visit(this.library.id)
       return result
     },
-    scan(scanDeep: boolean) {
+    scan(scanDeep: boolean, scanOnly: boolean = false) {
       const libraries = this.includeChildren ? [this.library, ...this.childLibraries()] : [this.library]
-      libraries.forEach(library => this.$komgaLibraries.scanLibrary(library, scanDeep))
+      libraries.forEach(library => this.$komgaLibraries.scanLibrary(library, scanDeep, scanOnly))
     },
     analyze() {
       const libraries = this.includeChildren ? [this.library, ...this.childLibraries()] : [this.library]

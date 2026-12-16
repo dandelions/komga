@@ -59,9 +59,15 @@ class TaskHandler(
                 if (taskCancelled(task, owner)) return@measureTime
                 if (scanSummary.limited) {
                   logger.info { "Daily scan file limit reached for library '${it.name}', scheduling continuation tomorrow" }
-                  taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority)
+                  if (task.scanOnly) {
+                    taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority, scanOnly = true)
+                  } else {
+                    taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority)
+                  }
                 }
-                if (scanSummary.recoveredFromUnavailable) {
+                if (task.scanOnly) {
+                  logger.info { "Scan-only task completed for library '${it.name}', skipping analysis and post-processing" }
+                } else if (scanSummary.recoveredFromUnavailable) {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
                   else
@@ -77,7 +83,7 @@ class TaskHandler(
                   else
                     taskEmitter.analyzeUnknownAndOutdatedBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 }
-                if (!it.scanOnlyNewBooks && (!scanSummary.limited || scanSummary.scannedBookCount > 0)) {
+                if (!task.scanOnly && !it.scanOnlyNewBooks && (!scanSummary.limited || scanSummary.scannedBookCount > 0)) {
                   taskEmitter.repairExtensions(it, LOW_PRIORITY)
                   taskEmitter.findBooksToConvert(it, LOWEST_PRIORITY)
                   taskEmitter.findBooksWithMissingPageHash(it, LOWEST_PRIORITY)

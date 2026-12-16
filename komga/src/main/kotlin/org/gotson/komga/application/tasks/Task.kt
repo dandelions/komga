@@ -22,10 +22,11 @@ sealed class Task(
     val scanDeep: Boolean,
     priority: Int = DEFAULT_PRIORITY,
     val continuationDate: String? = null,
+    val scanOnly: Boolean = false,
   ) : Task(priority) {
-    override val uniqueId = "SCAN_LIBRARY_${libraryId}_DEEP_$scanDeep${continuationDate?.let { "_CONTINUE_$it" } ?: ""}"
+    override val uniqueId = "SCAN_LIBRARY_${libraryId}_DEEP_$scanDeep_ONLY_$scanOnly${continuationDate?.let { "_CONTINUE_$it" } ?: ""}"
 
-    override fun toString(): String = "ScanLibrary(libraryId='$libraryId', scanDeep='$scanDeep', priority='$priority', continuationDate=$continuationDate)"
+    override fun toString(): String = "ScanLibrary(libraryId='$libraryId', scanDeep='$scanDeep', scanOnly='$scanOnly', priority='$priority', continuationDate=$continuationDate)"
   }
 
   class FindBooksToConvert(

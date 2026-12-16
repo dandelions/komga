@@ -71,10 +71,10 @@ export default class KomgaLibrariesService {
     }
   }
 
-  async scanLibrary(library: LibraryDto, scanDeep: boolean = false) {
+  async scanLibrary(library: LibraryDto, scanDeep: boolean = false, scanOnly: boolean = false) {
     try {
       await this.http.post(`${API_LIBRARIES}/${library.id}/scan`, null, {
-        params: {deep: scanDeep},
+        params: {deep: scanDeep, scanOnly},
       })
     } catch (e) {
       let msg = `An error occurred while trying to scan library '${library.name}'`
