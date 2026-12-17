@@ -51,6 +51,7 @@ data class LibraryScanSummary(
   val countedBookCount: Int,
   val bookIdsToAnalyze: Set<String> = emptySet(),
   val recoveredFromUnavailable: Boolean = false,
+  val newBookIds: Set<String> = emptySet(),
 )
 
 @Service
@@ -100,6 +101,7 @@ class LibraryContentLifecycle(
     var fileScanResult: ScanResult? = null
     val recoveredFromUnavailable = library.unavailableDate != null
     val bookIdsToAnalyze = mutableSetOf<String>()
+    val newBookIds = mutableSetOf<String>()
 
     measureTime {
       val root = library.root ?: throw DirectoryNotFoundException("Library root folder is not configured: ${library.name}")
@@ -263,6 +265,7 @@ class LibraryContentLifecycle(
           logger.info { "Adding new series: $newSeries" }
           val createdSeries = seriesLifecycle.createSeries(newSeries)
           seriesLifecycle.addBooks(createdSeries, newBooks)
+          newBookIds += newBooks.map { it.id }
           bookIdsToAnalyze += newBooks.map { it.id }
           addedSeriesUrls += newSeries.url
           addedBookUrls += newBooks.map { it.url }
@@ -357,6 +360,7 @@ class LibraryContentLifecycle(
             val booksToAdd = newBooks.filterNot { newBook -> existingBooksUrls.contains(newBook.url) }
             logger.info { "Adding new books: $booksToAdd" }
             seriesLifecycle.addBooks(existingSeries, booksToAdd)
+            newBookIds += booksToAdd.map { it.id }
             bookIdsToAnalyze += booksToAdd.map { it.id }
             addedBookUrls += booksToAdd.map { it.url }
             tryRestoreBooks(booksToAdd)
@@ -444,7 +448,14 @@ class LibraryContentLifecycle(
 
     eventPublisher.publishEvent(DomainEvent.LibraryScanned(library))
     val scanResult = checkNotNull(fileScanResult)
-    return LibraryScanSummary(scanResult.limited, scanResult.scannedBookCount, scanResult.countedBookCount, bookIdsToAnalyze, recoveredFromUnavailable)
+    return LibraryScanSummary(
+      limited = scanResult.limited,
+      scannedBookCount = scanResult.scannedBookCount,
+      countedBookCount = scanResult.countedBookCount,
+      bookIdsToAnalyze = bookIdsToAnalyze,
+      recoveredFromUnavailable = recoveredFromUnavailable,
+      newBookIds = newBookIds,
+    )
   }
 
   private fun findDescendantLibraries(libraryId: String): Collection<Library> =

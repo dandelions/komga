@@ -246,18 +246,29 @@ class TaskHandlerTest {
   }
 
   @Test
-  fun `given library scan without analysis when handling scan task then analysis is skipped`() {
+  fun `given library scan without analysis when handling scan task then only new books are excluded`() {
     val library = makeLibrary(id = "library-without-analysis").copy(scanWithoutAnalysis = true)
     every { libraryRepository.findByIdOrNull(library.id) } returns library
     every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
     every { libraryContentLifecycle.scanRootFolder(library, false) } returns
-      LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
+      LibraryScanSummary(
+        limited = false,
+        scannedBookCount = 2,
+        countedBookCount = 2,
+        bookIdsToAnalyze = setOf("existing-book", "new-book"),
+        newBookIds = setOf("new-book"),
+      )
 
     taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false))
 
     verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false) }
-    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
-    verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
+    verify(exactly = 1) {
+      taskEmitter.analyzeUnknownAndOutdatedBooksExcept(
+        setOf("existing-book", "new-book"),
+        setOf("new-book"),
+        includePartial = true,
+      )
+    }
   }
 
   @Test

@@ -107,6 +107,23 @@ class TaskEmitter(
       .let { submitTasks(it) }
   }
 
+  fun analyzeUnknownAndOutdatedBooksExcept(
+    bookIds: Collection<String>,
+    excludedBookIds: Collection<String>,
+    priority: Int = DEFAULT_PRIORITY,
+    includePartial: Boolean = false,
+  ) {
+    analyzeBooks(
+      bookIds.filterNot { it in excludedBookIds },
+      buildSet {
+        add(Media.Status.UNKNOWN)
+        add(Media.Status.OUTDATED)
+        if (includePartial) add(Media.Status.PARTIAL)
+      },
+      priority,
+    )
+  }
+
   fun analyzeUnknownAndOutdatedBooks(
     bookIds: Collection<String>,
     priority: Int = DEFAULT_PRIORITY,
@@ -117,6 +134,24 @@ class TaskEmitter(
       add(Media.Status.OUTDATED)
       if (includePartial) add(Media.Status.PARTIAL)
     }, priority)
+  }
+
+  fun analyzeUnknownOutdatedAndErrorBooksExcept(
+    bookIds: Collection<String>,
+    excludedBookIds: Collection<String>,
+    priority: Int = DEFAULT_PRIORITY,
+    includePartial: Boolean = false,
+  ) {
+    analyzeBooks(
+      bookIds.filterNot { it in excludedBookIds },
+      buildSet {
+        add(Media.Status.UNKNOWN)
+        add(Media.Status.OUTDATED)
+        add(Media.Status.ERROR)
+        if (includePartial) add(Media.Status.PARTIAL)
+      },
+      priority,
+    )
   }
 
   fun analyzeUnknownOutdatedAndErrorBooks(

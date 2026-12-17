@@ -72,22 +72,41 @@ class TaskHandler(
                     taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority)
                   }
                 }
-                val skipAnalysis = task.scanOnly || it.scanWithoutAnalysis
+                val skipAnalysis = task.scanOnly
+                val excludedNewBookIds = if (!task.scanOnly && it.scanWithoutAnalysis) scanSummary.newBookIds else emptySet()
                 if (skipAnalysis) {
                   logger.info { "Scan completed for library '${it.name}', skipping analysis and post-processing" }
                 } else if (scanSummary.recoveredFromUnavailable) {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
+                  else if (excludedNewBookIds.isNotEmpty())
+                    taskEmitter.analyzeUnknownOutdatedAndErrorBooksExcept(
+                      scanSummary.bookIdsToAnalyze,
+                      excludedNewBookIds,
+                      includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL,
+                    )
                   else
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 } else if (it.scanOnlyNewBooks) {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
+                  else if (excludedNewBookIds.isNotEmpty())
+                    taskEmitter.analyzeUnknownOutdatedAndErrorBooksExcept(
+                      scanSummary.bookIdsToAnalyze,
+                      excludedNewBookIds,
+                      includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL,
+                    )
                   else
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 } else {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownAndOutdatedBooks(it)
+                  else if (excludedNewBookIds.isNotEmpty())
+                    taskEmitter.analyzeUnknownAndOutdatedBooksExcept(
+                      scanSummary.bookIdsToAnalyze,
+                      excludedNewBookIds,
+                      includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL,
+                    )
                   else
                     taskEmitter.analyzeUnknownAndOutdatedBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 }
