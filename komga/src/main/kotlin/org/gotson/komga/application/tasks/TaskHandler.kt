@@ -55,12 +55,16 @@ class TaskHandler(
           is Task.ScanLibrary ->
             libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
               listOfNotNull(library.takeIf { it.root != null }).forEach {
-                val scanSummary = libraryContentLifecycle.scanRootFolder(
-                  it,
-                  task.scanDeep,
-                  bypassDailyFileLimit = task.scanOnly,
-                  forceRescan = task.scanOnly,
-                )
+                val scanSummary = if (task.scanOnly) {
+                  libraryContentLifecycle.scanRootFolder(
+                    it,
+                    task.scanDeep,
+                    bypassDailyFileLimit = true,
+                    forceRescan = true,
+                  )
+                } else {
+                  libraryContentLifecycle.scanRootFolder(it, task.scanDeep)
+                }
                 if (taskCancelled(task, owner)) return@measureTime
                 if (scanSummary.limited) {
                   if (!task.scanOnly) {
@@ -68,8 +72,9 @@ class TaskHandler(
                     taskEmitter.scanLibraryTomorrow(task.libraryId, task.scanDeep, task.priority)
                   }
                 }
-                if (task.scanOnly) {
-                  logger.info { "Scan-only task completed for library '${it.name}', skipping analysis and post-processing" }
+                val skipAnalysis = task.scanOnly || it.scanWithoutAnalysis
+                if (skipAnalysis) {
+                  logger.info { "Scan completed for library '${it.name}', skipping analysis and post-processing" }
                 } else if (scanSummary.recoveredFromUnavailable) {
                   if (scanSummary.bookIdsToAnalyze.isEmpty())
                     taskEmitter.analyzeUnknownOutdatedAndErrorBooks(it)
@@ -86,7 +91,7 @@ class TaskHandler(
                   else
                     taskEmitter.analyzeUnknownAndOutdatedBooks(scanSummary.bookIdsToAnalyze, includePartial = it.scanMode == org.gotson.komga.domain.model.Library.ScanMode.FULL)
                 }
-                if (!task.scanOnly && !it.scanOnlyNewBooks && (!scanSummary.limited || scanSummary.scannedBookCount > 0)) {
+                if (!skipAnalysis && !it.scanOnlyNewBooks && (!scanSummary.limited || scanSummary.scannedBookCount > 0)) {
                   taskEmitter.repairExtensions(it, LOW_PRIORITY)
                   taskEmitter.findBooksToConvert(it, LOWEST_PRIORITY)
                   taskEmitter.findBooksWithMissingPageHash(it, LOWEST_PRIORITY)

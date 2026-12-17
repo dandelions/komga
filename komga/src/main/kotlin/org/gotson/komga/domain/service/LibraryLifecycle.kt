@@ -90,6 +90,7 @@ class LibraryLifecycle(
     if (existing.scanEpub != updated.scanEpub) return true
     if (existing.scanForceModifiedTime != updated.scanForceModifiedTime) return true
     if (existing.scanOnlyNewBooks != updated.scanOnlyNewBooks) return true
+    if (existing.scanWithoutAnalysis != updated.scanWithoutAnalysis) return true
     if (existing.scanDirectoryExclusions != updated.scanDirectoryExclusions) return true
     return false
   }

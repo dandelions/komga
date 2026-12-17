@@ -60,6 +60,7 @@ export const Edit: Story = {
       scanEpub: true,
       scanBypassDailyFileLimit: false,
       scanOnlyNewBooks: false,
+      scanWithoutAnalysis: false,
       scanForceModifiedTime: false,
       scanInterval: 'DAILY',
       scanOnStartup: false,

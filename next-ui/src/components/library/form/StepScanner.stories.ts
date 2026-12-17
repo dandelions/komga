@@ -35,6 +35,7 @@ export const Default: Story = {
       scanEpub: true,
       scanBypassDailyFileLimit: false,
       scanOnlyNewBooks: false,
+      scanWithoutAnalysis: false,
       scanForceModifiedTime: false,
       scanInterval: 'DAILY',
       scanOnStartup: false,

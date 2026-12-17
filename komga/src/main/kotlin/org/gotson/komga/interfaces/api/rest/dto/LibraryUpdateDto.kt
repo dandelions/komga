@@ -35,6 +35,7 @@ class LibraryUpdateDto {
   val scanPdf: Boolean? = null
   val scanEpub: Boolean? = null
   val scanMode: ScanModeDto? = null
+  val scanWithoutAnalysis: Boolean? = null
   val scanBypassDailyFileLimit: Boolean? = null
   val scanOnlyNewBooks: Boolean? = null
   var scanDirectoryExclusions: Set<String>?

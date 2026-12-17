@@ -32,6 +32,7 @@ export function getLibraryDefaults(): LibraryCreationDto {
     scanOnStartup: false,
     scanBypassDailyFileLimit: false,
     scanOnlyNewBooks: false,
+    scanWithoutAnalysis: false,
     scanPdf: true,
     scanMode: 'FULL',
     seriesCover: 'FIRST',

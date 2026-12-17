@@ -174,6 +174,18 @@
           "
           hide-details
         />
+
+        <v-checkbox
+          v-model="model.scanWithoutAnalysis"
+          :label="
+            $formatMessage({
+              description: 'Form add/edit library: Scanner - scan without analyzing books',
+              defaultMessage: 'Scan files without analyzing books',
+              id: 'sN6YxT',
+            })
+          "
+          hide-details
+        />
       </v-col>
     </v-row>
   </v-container>
@@ -197,6 +209,7 @@ type LibraryCreationScanner = Pick<
   | 'scanOnStartup'
   | 'scanBypassDailyFileLimit'
   | 'scanOnlyNewBooks'
+  | 'scanWithoutAnalysis'
   | 'scanMode'
 >
 

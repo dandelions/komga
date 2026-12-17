@@ -150,6 +150,13 @@
                         class="mx-4"
                       />
 
+                      <v-checkbox
+                        v-model="form.scanWithoutAnalysis"
+                        :label="$t('dialog.edit_library.field_scanner_without_analysis')"
+                        hide-details
+                        class="mx-4"
+                      />
+
                       <v-select :items="scanInterval"
                                 v-model="form.scanInterval"
                                 :label="$t('dialog.edit_library.field_scan_interval')"
@@ -490,6 +497,7 @@ export default Vue.extend({
         scanOnStartup: false,
         scanBypassDailyFileLimit: false,
         scanOnlyNewBooks: false,
+        scanWithoutAnalysis: false,
         scanTypes: [],
         scanDirectoryExclusions: [] as string[],
         repairExtensions: false,
@@ -661,6 +669,7 @@ export default Vue.extend({
       this.form.scanOnStartup = library ? library.scanOnStartup : false
       this.form.scanBypassDailyFileLimit = library ? library.scanBypassDailyFileLimit : false
       this.form.scanOnlyNewBooks = library ? library.scanOnlyNewBooks : false
+      this.form.scanWithoutAnalysis = library ? library.scanWithoutAnalysis : false
       this.form.scanTypes = []
       if (!library) this.form.scanTypes = ['cbx', 'pdf', 'epub']
       if (library?.scanEpub == true) this.form.scanTypes.splice(0, 0, 'epub')
@@ -703,6 +712,7 @@ export default Vue.extend({
           scanOnStartup: this.form.scanOnStartup,
           scanBypassDailyFileLimit: this.form.scanBypassDailyFileLimit,
           scanOnlyNewBooks: this.form.scanOnlyNewBooks,
+          scanWithoutAnalysis: this.form.scanWithoutAnalysis,
           scanCbx: this.form.scanTypes.includes('cbx'),
           scanPdf: this.form.scanTypes.includes('pdf'),
           scanEpub: this.form.scanTypes.includes('epub'),
