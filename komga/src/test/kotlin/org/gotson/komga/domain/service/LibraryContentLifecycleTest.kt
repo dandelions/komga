@@ -224,6 +224,22 @@ class LibraryContentLifecycleTest(
     }
 
     @Test
+    fun `given scan-only scan finds a new book in an unchanged series then the book is persisted`() {
+      val library = makeLibrary()
+      libraryRepository.insert(library)
+      val series = makeSeries(name = "series")
+      every { mockScanner.scanRootFolder(any()) }.returnsMany(
+        mapOf(series to listOf(makeBook("book1"))).toScanResult(),
+        mapOf(series to listOf(makeBook("book1"), makeBook("book2"))).toScanResult(),
+      )
+
+      libraryContentLifecycle.scanRootFolder(library)
+      libraryContentLifecycle.scanRootFolder(library, scanOnly = true)
+
+      assertThat(bookRepository.findAll().map { it.name }).containsExactlyInAnyOrder("book1", "book2")
+    }
+
+    @Test
     fun `given existing series when adding files and scanning then only updated books are persisted`() {
       // given
       val library = makeLibrary()

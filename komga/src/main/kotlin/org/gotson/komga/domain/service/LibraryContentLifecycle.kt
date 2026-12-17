@@ -120,7 +120,7 @@ class LibraryContentLifecycle(
           .filter { it != rootPath && it.startsWith(rootPath) }
           .toSet()
       val existingBooksByUrl =
-        if (scanLimitUsage != null) {
+        if (scanLimitUsage != null || scanOnly) {
           bookRepository
             .findAll(
               SearchCondition.AllOfBook(
@@ -286,7 +286,7 @@ class LibraryContentLifecycle(
             else
               seriesRepository.update(existingSeries.copy(fileLastModified = newSeries.fileLastModified, deletedDate = null))
           }
-          if (library.scanOnlyNewBooks || scanDeep || seriesChanged || hasCountedBooks) {
+          if (library.scanOnlyNewBooks || scanDeep || seriesChanged || hasCountedBooks || scanOnly) {
             // update list of books with existing entities if they exist
             val existingBooks = bookRepository.findAllBySeriesId(existingSeries.id)
             logger.debug { "Existing books: $existingBooks" }
