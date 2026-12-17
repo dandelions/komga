@@ -214,7 +214,7 @@ class LibraryContentLifecycleTest(
         every { mockScanner.scanRootFolder(any()) } returns
           mapOf(makeSeries(name = "series") to listOf(makeBook("book1"))).toScanResult()
 
-        val summary = libraryContentLifecycle.scanRootFolder(library, scanOnly = true)
+        val summary = libraryContentLifecycle.scanRootFolder(library, bypassDailyFileLimit = true, forceRescan = true)
 
         assertThat(summary.limited).isFalse
         assertThat(bookRepository.findAll()).hasSize(1)
@@ -224,7 +224,7 @@ class LibraryContentLifecycleTest(
     }
 
     @Test
-    fun `given scan-only scan finds a new book in an unchanged series then the book is persisted`() {
+    fun `given scan-only scan finds a new book in an unchanged series then the book is persisted without analysis`() {
       val library = makeLibrary()
       libraryRepository.insert(library)
       val series = makeSeries(name = "series")
@@ -234,9 +234,12 @@ class LibraryContentLifecycleTest(
       )
 
       libraryContentLifecycle.scanRootFolder(library)
-      libraryContentLifecycle.scanRootFolder(library, scanOnly = true)
+      val summary = libraryContentLifecycle.scanRootFolder(library, bypassDailyFileLimit = true, forceRescan = true)
 
-      assertThat(bookRepository.findAll().map { it.name }).containsExactlyInAnyOrder("book1", "book2")
+      val books = bookRepository.findAll()
+      assertThat(books.map { it.name }).containsExactlyInAnyOrder("book1", "book2")
+      assertThat(summary.bookIdsToAnalyze).contains(books.single { it.name == "book2" }.id)
+      assertThat(mediaRepository.findById(books.single { it.name == "book2" }.id).status).isEqualTo(Media.Status.UNKNOWN)
     }
 
     @Test

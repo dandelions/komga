@@ -82,11 +82,12 @@ class LibraryContentLifecycle(
   fun scanRootFolder(
     library: Library,
     scanDeep: Boolean = false,
-    scanOnly: Boolean = false,
+    bypassDailyFileLimit: Boolean = false,
+    forceRescan: Boolean = false,
   ): LibraryScanSummary {
     logger.info { "Scan root folder for library: $library" }
     val scanLimitUsage =
-      if (scanOnly || library.scanBypassDailyFileLimit) {
+      if (bypassDailyFileLimit || library.scanBypassDailyFileLimit) {
         null
       } else {
         komgaSettingsProvider.libraryScanDailyFileLimitUsage()
@@ -120,7 +121,7 @@ class LibraryContentLifecycle(
           .filter { it != rootPath && it.startsWith(rootPath) }
           .toSet()
       val existingBooksByUrl =
-        if (scanLimitUsage != null || scanOnly) {
+        if (scanLimitUsage != null) {
           bookRepository
             .findAll(
               SearchCondition.AllOfBook(
@@ -286,7 +287,7 @@ class LibraryContentLifecycle(
             else
               seriesRepository.update(existingSeries.copy(fileLastModified = newSeries.fileLastModified, deletedDate = null))
           }
-          if (library.scanOnlyNewBooks || scanDeep || seriesChanged || hasCountedBooks || scanOnly) {
+          if (library.scanOnlyNewBooks || scanDeep || seriesChanged || hasCountedBooks || forceRescan) {
             // update list of books with existing entities if they exist
             val existingBooks = bookRepository.findAllBySeriesId(existingSeries.id)
             logger.debug { "Existing books: $existingBooks" }

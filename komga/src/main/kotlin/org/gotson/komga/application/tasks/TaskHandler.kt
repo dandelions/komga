@@ -55,11 +55,12 @@ class TaskHandler(
           is Task.ScanLibrary ->
             libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
               listOfNotNull(library.takeIf { it.root != null }).forEach {
-                val scanSummary = if (task.scanOnly) {
-                  libraryContentLifecycle.scanRootFolder(it, task.scanDeep, scanOnly = true)
-                } else {
-                  libraryContentLifecycle.scanRootFolder(it, task.scanDeep)
-                }
+                val scanSummary = libraryContentLifecycle.scanRootFolder(
+                  it,
+                  task.scanDeep,
+                  bypassDailyFileLimit = task.scanOnly,
+                  forceRescan = task.scanOnly,
+                )
                 if (taskCancelled(task, owner)) return@measureTime
                 if (scanSummary.limited) {
                   if (!task.scanOnly) {

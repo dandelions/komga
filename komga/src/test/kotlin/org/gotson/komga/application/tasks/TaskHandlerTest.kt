@@ -88,12 +88,12 @@ class TaskHandlerTest {
     val library = makeLibrary(id = "library-scan-only")
     every { libraryRepository.findByIdOrNull(library.id) } returns library
     every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
-    every { libraryContentLifecycle.scanRootFolder(library, false, true) } returns
+    every { libraryContentLifecycle.scanRootFolder(library, false, bypassDailyFileLimit = true, forceRescan = true) } returns
       LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
 
     taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, scanOnly = true))
 
-    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, true) }
+    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, bypassDailyFileLimit = true, forceRescan = true) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownOutdatedAndErrorBooks(any<Library>()) }
@@ -134,12 +134,12 @@ class TaskHandlerTest {
     val library = makeLibrary(id = "limited-scan-only")
     every { libraryRepository.findByIdOrNull(library.id) } returns library
     every { libraryRepository.findAllByParentId(library.id) } returns emptyList()
-    every { libraryContentLifecycle.scanRootFolder(library, false, true) } returns
+    every { libraryContentLifecycle.scanRootFolder(library, false, bypassDailyFileLimit = true, forceRescan = true) } returns
       LibraryScanSummary(limited = false, scannedBookCount = 1, countedBookCount = 1, bookIdsToAnalyze = setOf("book1"))
 
     taskHandler.handleTask(Task.ScanLibrary(library.id, scanDeep = false, priority = 7, scanOnly = true))
 
-    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, true) }
+    verify(exactly = 1) { libraryContentLifecycle.scanRootFolder(library, false, bypassDailyFileLimit = true, forceRescan = true) }
     verify(exactly = 0) { taskEmitter.scanLibraryTomorrow(any(), any(), any()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Library>()) }
     verify(exactly = 0) { taskEmitter.analyzeUnknownAndOutdatedBooks(any<Collection<String>>()) }
