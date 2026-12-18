@@ -8,6 +8,14 @@ const methods = (DivinaReader as any).options.methods
 const computed = (DivinaReader as any).options.computed
 const watchers = (DivinaReader as any).options.watch
 
+describe('DivinaReader reflow defaults', () => {
+  test('uses local reflow for books without saved settings', () => {
+    const data = (DivinaReader as any).options.data.call({})
+
+    expect(data.reflowSettings.processingMode).toBe('local')
+  })
+})
+
 describe('DivinaReader reflow cache changes', () => {
   test('hides reflow annotations when moving to a different page', () => {
     const reader: any = {

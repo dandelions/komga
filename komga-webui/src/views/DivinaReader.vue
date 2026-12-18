@@ -1379,7 +1379,7 @@ function defaultManualImageRegionsByPage(): any {
 
 function defaultReflowSettings(): any {
   return {
-    processingMode: 'server',
+    processingMode: 'local',
     autoCropBorder: true,
     textScale: 65,
     columnCount: 1,
