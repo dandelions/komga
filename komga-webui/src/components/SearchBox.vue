@@ -123,6 +123,7 @@ import {SeriesDto} from '@/types/komga-series'
 import {getReadProgress} from '@/functions/book-progress'
 import {ReadStatus} from '@/types/enum-books'
 import {ReadListDto} from '@/types/komga-readlists'
+import {LIBRARIES_ALL} from '@/types/library'
 import {
   BookSearch,
   SearchConditionOneShot,
@@ -234,8 +235,15 @@ export default Vue.extend({
     searchDetails() {
       const s = this.search
       this.clear()
-      this.$router.push({name: 'search', query: {q: s}}).catch(e => {
-      })
+      const libraryId = this.$route.params.libraryId?.toString()
+      this.$router.push({
+        name: 'search',
+        query: {
+          q: s,
+          library: libraryId && libraryId !== LIBRARIES_ALL ? 'current' : undefined,
+          libraryId: libraryId && libraryId !== LIBRARIES_ALL ? libraryId : undefined,
+        },
+      }).catch(() => {})
     },
     isUnread(book: BookDto): boolean {
       return getReadProgress(book) === ReadStatus.UNREAD

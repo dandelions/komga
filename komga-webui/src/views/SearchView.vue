@@ -6,6 +6,43 @@
       </v-toolbar-title>
     </toolbar-sticky>
 
+    <v-container fluid class="search-options py-2">
+      <v-row align="center" dense>
+        <v-col cols="12" sm="auto">
+          <v-checkbox
+            v-model="exactMatch"
+            hide-details
+            class="mt-0"
+            label="精确关键字"
+            @change="updateSearchOptions"
+          />
+        </v-col>
+        <v-col cols="12" sm="auto">
+          <v-checkbox
+            v-model="currentLibraryOnly"
+            :disabled="!currentLibraryId()"
+            hide-details
+            class="mt-0"
+            label="搜索当前库"
+            @change="updateSearchOptions"
+          />
+        </v-col>
+        <v-col cols="12" sm="4" md="3">
+          <v-select
+            v-model="selectedSearchHistory"
+            :items="searchHistory"
+            item-text="label"
+            item-value="value"
+            clearable
+            dense
+            hide-details
+            label="搜索历史"
+            @change="selectSearchHistory"
+          />
+        </v-col>
+      </v-row>
+    </v-container>
+
     <multi-select-bar
       v-model="selectedSeries"
       kind="series"
@@ -181,11 +218,12 @@ import {throttle} from 'lodash'
 import {PageLoader} from '@/types/pageLoader'
 import {ItemContext} from '@/types/items'
 import {ReadListDto} from '@/types/komga-readlists'
+import {getEffectiveLibraryIds} from '@/functions/libraries'
+import {LIBRARIES_ALL} from '@/types/library'
 import {
-  BookSearch, SearchConditionAnyOfBook, SearchConditionAnyOfSeries,
-  SearchConditionOneShot,
-  SearchConditionSeriesId, SearchOperatorIs,
-  SearchOperatorIsFalse,
+  BookSearch, SearchConditionAllOfBook, SearchConditionAllOfSeries, SearchConditionAnyOfBook, SearchConditionAnyOfSeries,
+  SearchConditionLibraryId, SearchConditionOneShot, SearchConditionTitle,
+  SearchConditionSeriesId, SearchOperatorIs, SearchOperatorIsFalse,
   SeriesSearch,
 } from '@/types/komga-search'
 
@@ -211,9 +249,15 @@ export default Vue.extend({
       selectedBooks: [] as BookDto[],
       selectedCollections: [] as CollectionDto[],
       selectedReadLists: [] as ReadListDto[],
+      exactMatch: false,
+      currentLibraryOnly: false,
+      selectedSearchHistory: null as string | null,
+      searchHistory: [] as Array<{label: string, value: string}>,
     }
   },
   created() {
+    this.loadSearchHistory()
+    this.syncSearchOptionsFromRoute()
     this.$eventHub.$on(LIBRARY_DELETED, this.reloadResults)
     this.$eventHub.$on(SERIES_CHANGED, this.seriesChanged)
     this.$eventHub.$on(SERIES_DELETED, this.seriesChanged)
@@ -244,10 +288,11 @@ export default Vue.extend({
     this.$eventHub.$off(READPROGRESS_SERIES_DELETED, this.readProgressSeriesChanged)
   },
   watch: {
-    '$route.query.q': {
-      handler: function (val) {
-        this.setupLoaders(val)
-        this.loadResults(val)
+    '$route.query': {
+      handler: function (query) {
+        this.syncSearchOptionsFromRoute()
+        this.setupLoaders(query.q?.toString())
+        this.loadResults(query.q?.toString())
         this.selectedBooks = []
         this.selectedSeries = []
         this.selectedCollections = []
@@ -279,6 +324,70 @@ export default Vue.extend({
     },
   },
   methods: {
+    loadSearchHistory() {
+      try {
+        const history = JSON.parse(localStorage.getItem('komga.search.history') || '[]') as string[]
+        this.searchHistory = history.filter(Boolean).map(value => ({label: value, value}))
+      } catch (_) {
+        this.searchHistory = []
+      }
+    },
+    saveSearchHistory(value: string) {
+      const history = [value, ...this.searchHistory.map(item => item.value).filter(item => item !== value)].slice(0, 20)
+      localStorage.setItem('komga.search.history', JSON.stringify(history))
+      this.searchHistory = history.map(item => ({label: item, value: item}))
+    },
+    syncSearchOptionsFromRoute() {
+      this.exactMatch = this.$route.query.exact === 'true'
+      this.currentLibraryOnly = this.$route.query.library === 'current' && !!this.currentLibraryId()
+    },
+    currentLibraryId(): string | undefined {
+      const libraryId = this.$route.query.libraryId?.toString()
+      return libraryId && libraryId !== LIBRARIES_ALL ? libraryId : undefined
+    },
+    currentLibraryIds(): string[] | undefined {
+      const libraryId = this.currentLibraryId()
+      if (!libraryId) return undefined
+      return getEffectiveLibraryIds(
+        libraryId,
+        this.$store.getters.getLibraries,
+        this.$store.getters.getLibrariesPinned,
+      )
+    },
+    updateSearchOptions() {
+      const query = {
+        ...this.$route.query,
+        exact: this.exactMatch ? 'true' : undefined,
+        library: this.currentLibraryOnly ? 'current' : undefined,
+        libraryId: this.currentLibraryOnly ? this.currentLibraryId() : undefined,
+      }
+      this.$router.replace({name: 'search', query}).catch(() => {})
+    },
+    selectSearchHistory(value: string | null) {
+      if (!value) return
+      this.$router.push({
+        name: 'search',
+        query: {
+          q: value,
+          exact: this.exactMatch ? 'true' : undefined,
+          library: this.currentLibraryOnly ? 'current' : undefined,
+          libraryId: this.currentLibraryOnly ? this.currentLibraryId() : undefined,
+        },
+      }).catch(() => {})
+    },
+    searchConditions(kind: 'book' | 'series', search: string): any {
+      const conditions: any[] = []
+      if (this.exactMatch) conditions.push(new SearchConditionTitle(new SearchOperatorIs(search)))
+      const libraryIds = this.currentLibraryIds()
+      if (this.currentLibraryOnly && libraryIds?.length) {
+        const libraryConditions = libraryIds.map(id => new SearchConditionLibraryId(new SearchOperatorIs(id)))
+        conditions.push(kind === 'book'
+          ? new SearchConditionAnyOfBook(libraryConditions)
+          : new SearchConditionAnyOfSeries(libraryConditions))
+      }
+      if (kind === 'book') return conditions.length ? new SearchConditionAllOfBook(conditions) : undefined
+      return conditions.length ? new SearchConditionAllOfSeries(conditions) : undefined
+    },
     async scrollChanged(loader: PageLoader<any>, percent: number) {
       if (percent > 0.95) await loader.loadNext()
     },
@@ -412,17 +521,23 @@ export default Vue.extend({
     reloadResults: throttle(function (this: any) {
       this.loadResults(this.$route.query.q.toString(), true)
     }, 500),
-    setupLoaders(search: string) {
+    setupLoaders(search?: string) {
       if (search) {
+        this.saveSearchHistory(search)
         this.loaderSeries = new PageLoader<SeriesDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaSeries.getSeriesList({
-          fullTextSearch: search,
-          condition: new SearchConditionOneShot(new SearchOperatorIsFalse()),
+          fullTextSearch: this.exactMatch ? undefined : search,
+          condition: new SearchConditionAllOfSeries([
+            new SearchConditionOneShot(new SearchOperatorIsFalse()),
+            this.searchConditions('series', search),
+          ].filter(Boolean) as any),
         } as SeriesSearch, pageable))
         this.loaderBooks = new PageLoader<BookDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaBooks.getBooksList({
-          fullTextSearch: search,
+          fullTextSearch: this.exactMatch ? undefined : search,
+          condition: this.searchConditions('book', search),
         } as BookSearch, pageable))
-        this.loaderCollections = new PageLoader<CollectionDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaCollections.getCollections(undefined, pageable, search))
-        this.loaderReadLists = new PageLoader<ReadListDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaReadLists.getReadLists(undefined, pageable, search))
+        const libraryIds = this.currentLibraryIds()
+        this.loaderCollections = new PageLoader<CollectionDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaCollections.getCollections(libraryIds, pageable, search))
+        this.loaderReadLists = new PageLoader<ReadListDto>({size: this.pageSize}, (pageable: PageRequest) => this.$komgaReadLists.getReadLists(libraryIds, pageable, search))
       } else {
         this.loaderSeries = null as unknown as PageLoader<SeriesDto>
         this.loaderBooks = null as unknown as PageLoader<BookDto>
@@ -430,7 +545,7 @@ export default Vue.extend({
         this.loaderReadLists = null as unknown as PageLoader<ReadListDto>
       }
     },
-    async loadResults(search: string, reload: boolean = false) {
+    async loadResults(search?: string, reload: boolean = false) {
       this.selectedBooks = []
       this.selectedSeries = []
       this.selectedCollections = []

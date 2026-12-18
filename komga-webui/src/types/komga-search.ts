@@ -182,6 +182,14 @@ export class SearchConditionPoster implements SearchConditionBook {
   }
 }
 
+export class SearchConditionTitle implements SearchConditionBook, SearchConditionSeries {
+  title: SearchOperatorString
+
+  constructor(op: SearchOperatorString) {
+    this.title = op
+  }
+}
+
 export class SearchConditionTitleSort implements SearchConditionSeries {
   titleSort: SearchOperatorString
 
