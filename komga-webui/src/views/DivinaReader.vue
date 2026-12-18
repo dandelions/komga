@@ -1,6 +1,6 @@
 <template>
+  <template v-if="isMarkdown">
   <v-container
-    v-if="isMarkdown"
     class="ma-0 pa-0 full-height markdown-reader-shell"
     :class="nightModeClass"
     :style="{backgroundColor: backgroundColor}"
@@ -15,8 +15,9 @@
     <v-alert v-if="markdownLoadError" type="error" text class="ma-4">{{ markdownLoadError }}</v-alert>
     <main v-else class="markdown-reader-content" :class="nightModeClass" v-html="markdownHtml" />
   </v-container>
+  </template>
+  <template v-else>
   <v-container
-    v-else-if="pages.length > 0"
     class="ma-0 pa-0 full-height reader-shell"
     :class="{
       'reader-night-mode': nightDisplay,
@@ -1236,6 +1237,7 @@
       :shortcuts="shortcutsHelp"
     />
   </v-container>
+  </template>
 </template>
 
 <script lang="ts">
@@ -1895,7 +1897,9 @@ export default Vue.extend({
       return {maxHeight: `${this.pdfTocEditorHeight}px`}
     },
     bookTitle(): string {
-      return getBookTitleCompact(this.book.metadata.title, this.series.metadata.title, this.book.oneshot ? undefined : this.book.metadata.number)
+      const title = this.book?.metadata?.title || this.book?.name || ''
+      const seriesTitle = this.series?.metadata?.title || ''
+      return getBookTitleCompact(title, seriesTitle, this.book?.oneshot ? undefined : this.book?.metadata?.number)
     },
     readingDirectionText(): string {
       return this.$t(`enums.reading_direction.${this.readingDirection}`).toString()

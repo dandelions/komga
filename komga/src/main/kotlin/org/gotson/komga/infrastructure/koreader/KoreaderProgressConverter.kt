@@ -36,6 +36,7 @@ class KoreaderProgressConverter(
               ),
           )
 
+        MediaProfile.MARKDOWN -> return null
         MediaProfile.EPUB -> {
           val resourceIndex =
             KoreaderUtils.parseResourceIndexFromProgressString(koreaderProgress.progress)
