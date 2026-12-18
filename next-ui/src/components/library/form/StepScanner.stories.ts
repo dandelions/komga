@@ -33,6 +33,7 @@ export const Default: Story = {
       scanCbx: true,
       scanDirectoryExclusions: ['#recycle', '@eaDir', '@Recycle'],
       scanEpub: true,
+      scanMarkdown: true,
       scanBypassDailyFileLimit: false,
       scanOnlyNewBooks: false,
       scanWithoutAnalysis: false,

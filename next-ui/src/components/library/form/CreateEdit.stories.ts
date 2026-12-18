@@ -58,6 +58,7 @@ export const Edit: Story = {
       scanCbx: true,
       scanDirectoryExclusions: [],
       scanEpub: true,
+      scanMarkdown: true,
       scanBypassDailyFileLimit: false,
       scanOnlyNewBooks: false,
       scanWithoutAnalysis: false,

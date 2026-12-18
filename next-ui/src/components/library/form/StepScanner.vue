@@ -204,6 +204,7 @@ type LibraryCreationScanner = Pick<
   | 'scanCbx'
   | 'scanEpub'
   | 'scanPdf'
+  | 'scanMarkdown'
   | 'emptyTrashAfterScan'
   | 'scanForceModifiedTime'
   | 'scanOnStartup'
@@ -232,6 +233,7 @@ const scanTypes = computed(() => {
   if (model.value.scanCbx) r.push('cbx')
   if (model.value.scanPdf) r.push('pdf')
   if (model.value.scanEpub) r.push('epub')
+  if (model.value.scanMarkdown) r.push('markdown')
   return r
 })
 
@@ -239,9 +241,18 @@ function updateScanTypes(val: string[]) {
   model.value.scanCbx = val.includes('cbx')
   model.value.scanPdf = val.includes('pdf')
   model.value.scanEpub = val.includes('epub')
+  model.value.scanMarkdown = val.includes('markdown')
 }
 
 const fileTypesOptions = [
+  {
+    text: intl.formatMessage({
+      description: 'Form add/edit library: Scanner - file types: markdown',
+      defaultMessage: 'Markdown',
+      id: 'mD8CkP',
+    }),
+    value: 'markdown',
+  },
   {
     text: intl.formatMessage({
       description: 'Form add/edit library: Scanner - file types: comic book archives',

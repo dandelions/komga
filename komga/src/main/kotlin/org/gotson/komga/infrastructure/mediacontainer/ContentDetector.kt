@@ -18,6 +18,8 @@ class ContentDetector(
         it[Metadata.TIKA_MIME_FILE] = path.name
       }
 
+    if (path.fileName.toString().endsWith(".md", ignoreCase = true)) return "text/plain"
+
     return TikaInputStream.get(path).use {
       val mediaType = tika.detector.detect(it, metadata)
       mediaType.toString()

@@ -21,6 +21,7 @@ data class LibraryCreationDto(
   val scanCbx: Boolean = true,
   val scanPdf: Boolean = true,
   val scanEpub: Boolean = true,
+  val scanMarkdown: Boolean = true,
   val scanMode: ScanModeDto = ScanModeDto.FULL,
   val scanWithoutAnalysis: Boolean = false,
   val scanBypassDailyFileLimit: Boolean = false,

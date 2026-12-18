@@ -537,6 +537,7 @@
       "field_scanner_bypass_daily_file_limit": "Do not apply the daily scan quota to this library",
       "field_scanner_only_new_books": "Only scan and analyze new books",
       "field_scanner_without_analysis": "Scan files without analyzing books",
+      "file_type_markdown": "Markdown documents",
       "field_scanner_force_directory_modified_time": "Force directory modified time",
       "field_scanner_scan_startup": "Scan on startup",
       "field_series_cover": "Series cover",

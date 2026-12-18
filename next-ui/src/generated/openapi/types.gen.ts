@@ -331,6 +331,7 @@ export type LibraryCreationDto = {
     scanCbx: boolean;
     scanDirectoryExclusions: Array<string>;
     scanEpub: boolean;
+    scanMarkdown: boolean;
     scanMode: ScanModeEnum;
     scanWithoutAnalysis: boolean;
     scanBypassDailyFileLimit: boolean;
@@ -368,6 +369,7 @@ export type LibraryDto = {
     scanCbx: boolean;
     scanDirectoryExclusions: Array<string>;
     scanEpub: boolean;
+    scanMarkdown: boolean;
     scanMode: ScanModeEnum;
     scanWithoutAnalysis: boolean;
     scanBypassDailyFileLimit: boolean;
@@ -408,6 +410,7 @@ export type LibraryUpdateDto = {
     scanCbx?: boolean;
     scanDirectoryExclusions?: Array<string>;
     scanEpub?: boolean;
+    scanMarkdown?: boolean;
     scanMode?: ScanModeEnum;
     scanWithoutAnalysis?: boolean;
     scanBypassDailyFileLimit?: boolean;

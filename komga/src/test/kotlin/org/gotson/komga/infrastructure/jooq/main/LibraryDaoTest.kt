@@ -74,8 +74,10 @@ class LibraryDaoTest(
           scanForceModifiedTime = true,
           scanCbx = false,
           scanEpub = false,
+          scanMarkdown = false,
           scanPdf = false,
           scanWithoutAnalysis = true,
+          scanMarkdown = true,
           scanBypassDailyFileLimit = true,
           scanOnlyNewBooks = true,
           scanInterval = Library.ScanInterval.DAILY,
@@ -115,8 +117,10 @@ class LibraryDaoTest(
     assertThat(modified.scanForceModifiedTime).isEqualTo(updated.scanForceModifiedTime)
     assertThat(modified.scanCbx).isEqualTo(updated.scanCbx)
     assertThat(modified.scanEpub).isEqualTo(updated.scanEpub)
+    assertThat(modified.scanMarkdown).isEqualTo(updated.scanMarkdown)
     assertThat(modified.scanPdf).isEqualTo(updated.scanPdf)
     assertThat(modified.scanWithoutAnalysis).isEqualTo(updated.scanWithoutAnalysis)
+    assertThat(modified.scanMarkdown).isEqualTo(updated.scanMarkdown)
     assertThat(modified.scanBypassDailyFileLimit).isEqualTo(updated.scanBypassDailyFileLimit)
     assertThat(modified.scanOnlyNewBooks).isEqualTo(updated.scanOnlyNewBooks)
     assertThat(modified.scanInterval).isEqualTo(updated.scanInterval)

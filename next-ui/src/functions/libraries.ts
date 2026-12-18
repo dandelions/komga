@@ -27,6 +27,7 @@ export function getLibraryDefaults(): LibraryCreationDto {
     scanCbx: true,
     scanDirectoryExclusions: ['#recycle', '@eaDir', '@Recycle'],
     scanEpub: true,
+    scanMarkdown: true,
     scanForceModifiedTime: false,
     scanInterval: 'EVERY_6H',
     scanOnStartup: false,

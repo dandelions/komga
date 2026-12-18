@@ -53,6 +53,7 @@ class FileSystemScanner(
     scanPdf: Boolean = true,
     scanEpub: Boolean = true,
     directoryExclusions: Set<String> = emptySet(),
+    scanMarkdown: Boolean = true,
     maxCountedBooks: Int? = null,
     consumeCountedBook: (Book) -> Boolean = { true },
     countBook: (Book) -> Boolean = { true },
@@ -63,6 +64,7 @@ class FileSystemScanner(
         if (scanCbx) addAll(listOf("cbz", "zip", "cbr", "rar"))
         if (scanPdf) addAll(listOf("pdf", "djvu", "djv"))
         if (scanEpub) addAll(listOf("epub", "mobi", "azw3"))
+        if (scanMarkdown) add("md")
       }
     logger.info { "Scanning folder: $root" }
     logger.info { "Scan for extensions: $scanForExtensions" }

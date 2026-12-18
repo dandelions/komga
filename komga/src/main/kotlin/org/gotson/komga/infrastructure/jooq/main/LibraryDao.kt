@@ -106,6 +106,7 @@ class LibraryDao(
       .set(l.SCAN_CBX, library.scanCbx)
       .set(l.SCAN_PDF, library.scanPdf)
       .set(l.SCAN_EPUB, library.scanEpub)
+      .set(l.SCAN_MARKDOWN, library.scanMarkdown)
       .set(l.SCAN_MODE, library.scanMode.name)
       .set(l.SCAN_WITHOUT_ANALYSIS, library.scanWithoutAnalysis)
       .set(l.SCAN_BYPASS_DAILY_FILE_LIMIT, library.scanBypassDailyFileLimit)
@@ -148,6 +149,7 @@ class LibraryDao(
       .set(l.SCAN_CBX, library.scanCbx)
       .set(l.SCAN_PDF, library.scanPdf)
       .set(l.SCAN_EPUB, library.scanEpub)
+      .set(l.SCAN_MARKDOWN, library.scanMarkdown)
       .set(l.SCAN_MODE, library.scanMode.name)
       .set(l.SCAN_WITHOUT_ANALYSIS, library.scanWithoutAnalysis)
       .set(l.SCAN_BYPASS_DAILY_FILE_LIMIT, library.scanBypassDailyFileLimit)
@@ -208,6 +210,7 @@ class LibraryDao(
       scanCbx = scanCbx,
       scanPdf = scanPdf,
       scanEpub = scanEpub,
+      scanMarkdown = scanMarkdown,
       scanMode = runCatching { Library.ScanMode.valueOf(scanMode) }.getOrDefault(Library.ScanMode.FULL),
       scanWithoutAnalysis = scanWithoutAnalysis,
       scanBypassDailyFileLimit = scanBypassDailyFileLimit,

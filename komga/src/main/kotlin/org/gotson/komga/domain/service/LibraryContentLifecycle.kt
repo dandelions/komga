@@ -149,6 +149,7 @@ class LibraryContentLifecycle(
               library.scanPdf,
               library.scanEpub,
               library.scanDirectoryExclusions,
+              scanMarkdown = library.scanMarkdown,
               excludedPaths = excludedPaths,
             )
           } else {
@@ -160,7 +161,8 @@ class LibraryContentLifecycle(
               library.scanPdf,
               library.scanEpub,
               library.scanDirectoryExclusions,
-              scanLimitUsage.remaining,
+              scanMarkdown = library.scanMarkdown,
+              maxCountedBooks = scanLimitUsage.remaining,
               countBook = { book ->
                 existingBooksByUrl[book.url] == null
               },

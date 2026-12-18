@@ -548,6 +548,9 @@ export default Vue.extend({
       }, {
         text: this.$t('common.epub').toString(),
         value: 'epub',
+      }, {
+        text: this.$t('dialog.edit_library.file_type_markdown').toString(),
+        value: 'markdown',
       }]
     },
     parentLibraryOptions(): any[] {
@@ -671,7 +674,8 @@ export default Vue.extend({
       this.form.scanOnlyNewBooks = library ? library.scanOnlyNewBooks : false
       this.form.scanWithoutAnalysis = library ? library.scanWithoutAnalysis : false
       this.form.scanTypes = []
-      if (!library) this.form.scanTypes = ['cbx', 'pdf', 'epub']
+      if (!library) this.form.scanTypes = ['cbx', 'pdf', 'epub', 'markdown']
+      if (library?.scanMarkdown == true) this.form.scanTypes.splice(0, 0, 'markdown')
       if (library?.scanEpub == true) this.form.scanTypes.splice(0, 0, 'epub')
       if (library?.scanPdf == true) this.form.scanTypes.splice(0, 0, 'pdf')
       if (library?.scanCbx == true) this.form.scanTypes.splice(0, 0, 'cbx')
@@ -716,6 +720,7 @@ export default Vue.extend({
           scanCbx: this.form.scanTypes.includes('cbx'),
           scanPdf: this.form.scanTypes.includes('pdf'),
           scanEpub: this.form.scanTypes.includes('epub'),
+          scanMarkdown: this.form.scanTypes.includes('markdown'),
           scanDirectoryExclusions: this.form.scanDirectoryExclusions,
           repairExtensions: this.form.repairExtensions,
           convertToCbz: this.form.convertToCbz,

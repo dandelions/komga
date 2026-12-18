@@ -88,6 +88,7 @@ class LibraryLifecycle(
     if (existing.scanCbx != updated.scanCbx) return true
     if (existing.scanPdf != updated.scanPdf) return true
     if (existing.scanEpub != updated.scanEpub) return true
+    if (existing.scanMarkdown != updated.scanMarkdown) return true
     if (existing.scanForceModifiedTime != updated.scanForceModifiedTime) return true
     if (existing.scanOnlyNewBooks != updated.scanOnlyNewBooks) return true
     if (existing.scanWithoutAnalysis != updated.scanWithoutAnalysis) return true

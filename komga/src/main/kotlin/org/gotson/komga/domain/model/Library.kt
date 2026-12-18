@@ -25,6 +25,7 @@ data class Library(
   val scanCbx: Boolean = true,
   val scanPdf: Boolean = true,
   val scanEpub: Boolean = true,
+  val scanMarkdown: Boolean = true,
   val scanMode: ScanMode = ScanMode.FULL,
   val scanWithoutAnalysis: Boolean = false,
   val scanBypassDailyFileLimit: Boolean = false,
