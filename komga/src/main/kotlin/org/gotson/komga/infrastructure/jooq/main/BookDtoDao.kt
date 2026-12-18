@@ -582,7 +582,6 @@ class BookDtoDao(
       lastModified = lastModifiedDate,
       epubDivinaCompatible = epubDivinaCompatible,
       epubIsKepub = epubIsKepub,
-      markdownDocument = mediaType == "text/plain" && URL(url).path.endsWith(".md", ignoreCase = true),
     )
 
   private fun BookMetadataRecord.toDto(

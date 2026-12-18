@@ -351,7 +351,7 @@ class CommonBookController(
       val content = Files.readString(book.path, StandardCharsets.UTF_8)
       ResponseEntity
         .ok()
-        .header(HttpHeaders.CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox")
+        .header("Content-Security-Policy", "default-src 'none'; sandbox")
         .header("X-Content-Type-Options", "nosniff")
         .contentType(MediaType.parseMediaType("text/plain; charset=UTF-8"))
         .body(content)
