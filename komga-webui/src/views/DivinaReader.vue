@@ -1,6 +1,6 @@
 <template>
-  <template v-if="isMarkdown">
-  <v-container
+  <div v-if="isMarkdown" class="markdown-reader-root">
+    <v-container
     class="ma-0 pa-0 full-height markdown-reader-shell"
     :class="nightModeClass"
     :style="{backgroundColor: backgroundColor}"
@@ -14,10 +14,10 @@
     </v-toolbar>
     <v-alert v-if="markdownLoadError" type="error" text class="ma-4">{{ markdownLoadError }}</v-alert>
     <main v-else class="markdown-reader-content" :class="nightModeClass" v-html="markdownHtml" />
-  </v-container>
-  </template>
-  <template v-else>
-  <v-container
+    </v-container>
+  </div>
+  <div v-else class="paged-reader-root">
+    <v-container
     class="ma-0 pa-0 full-height reader-shell"
     :class="{
       'reader-night-mode': nightDisplay,
@@ -1236,8 +1236,8 @@
       v-model="showHelp"
       :shortcuts="shortcutsHelp"
     />
-  </v-container>
-  </template>
+    </v-container>
+  </div>
 </template>
 
 <script lang="ts">

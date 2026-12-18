@@ -709,7 +709,6 @@ class BookLifecycle(
           )
         }
 
-        MediaProfile.MARKDOWN -> throw IllegalArgumentException("Markdown reading progress is not supported")
         MediaProfile.EPUB -> {
           val href =
             newProgression.locator.href
