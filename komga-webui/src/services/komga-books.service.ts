@@ -123,6 +123,16 @@ export default class KomgaBooksService {
     }
   }
 
+  async getMarkdownBookSource(bookId: string): Promise<string> {
+    try {
+      return (await this.http.get(`${API_BOOKS}/${bookId}/markdown`, {responseType: 'text'})).data
+    } catch (e) {
+      let msg = 'An error occurred while trying to retrieve the Markdown document'
+      if (e.response?.data?.message) msg += `: ${e.response.data.message}`
+      throw new Error(msg)
+    }
+  }
+
   async getBookPages(bookId: string): Promise<PageDto[]> {
     try {
       return (await this.http.get(`${API_BOOKS}/${bookId}/pages`)).data

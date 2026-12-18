@@ -565,7 +565,7 @@ class BookDtoDao(
     lastModified = lastModifiedDate,
     fileLastModified = fileLastModified.toUTC(),
     sizeBytes = fileSize,
-    media = media,
+    media = media.copy(markdownDocument = media.mediaType == "text/plain" && URL(url).path.endsWith(".md", ignoreCase = true)),
     metadata = metadata,
     readProgress = readProgress,
     deleted = deletedDate != null,
@@ -582,6 +582,7 @@ class BookDtoDao(
       lastModified = lastModifiedDate,
       epubDivinaCompatible = epubDivinaCompatible,
       epubIsKepub = epubIsKepub,
+      markdownDocument = mediaType == "text/plain" && URL(url).path.endsWith(".md", ignoreCase = true),
     )
 
   private fun BookMetadataRecord.toDto(

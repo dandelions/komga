@@ -42,8 +42,11 @@ data class MediaDto(
   val lastModified: LocalDateTime,
   val epubDivinaCompatible: Boolean,
   val epubIsKepub: Boolean,
+  val markdownDocument: Boolean = false,
 ) {
-  val mediaProfile: String by lazy { MediaType.fromMediaType(mediaType)?.profile?.name ?: "" }
+  val mediaProfile: String by lazy {
+    if (markdownDocument) "MARKDOWN" else MediaType.fromMediaType(mediaType)?.profile?.name ?: ""
+  }
 }
 
 data class BookMetadataDto(

@@ -675,7 +675,8 @@ export default Vue.extend({
       return this.book.deleted || this.$store.getters.getLibraryById(this.book.libraryId).unavailable
     },
     canRead(): boolean {
-      return this.book.media.status === 'READY' && this.$store.getters.mePageStreaming && !this.unavailable
+      const markdown = this.book.media.mediaType === 'text/markdown'
+      return this.book.media.status === 'READY' && (markdown || this.$store.getters.mePageStreaming) && !this.unavailable
     },
     canDownload(): boolean {
       return this.$store.getters.meFileDownload && !this.unavailable

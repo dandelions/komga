@@ -50,6 +50,22 @@ class BookAnalyzerTest(
     clearAllMocks()
   }
 
+  @Test
+  fun `given markdown document when analyzing then it is ready without pages`() {
+    val path = kotlin.io.path.createTempFile(suffix = ".md")
+    try {
+      path.toFile().writeText("# Markdown document\n\nBody")
+      val media = bookAnalyzer.analyze(makeBook("markdown", path.toUri().toURL()), false)
+
+      assertThat(media.mediaType).isEqualTo("text/plain")
+      assertThat(media.status).isEqualTo(Media.Status.READY)
+      assertThat(media.pageCount).isZero()
+      assertThat(media.pages).isEmpty()
+    } finally {
+      path.toFile().delete()
+    }
+  }
+
   @Nested
   inner class ArchiveFormats {
     @ParameterizedTest

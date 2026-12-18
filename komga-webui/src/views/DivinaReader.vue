@@ -1,5 +1,22 @@
 <template>
   <v-container
+    v-if="isMarkdown"
+    class="ma-0 pa-0 full-height markdown-reader-shell"
+    :class="nightModeClass"
+    :style="{backgroundColor: backgroundColor}"
+    fluid
+  >
+    <v-toolbar dense elevation="1" class="settings markdown-reader-toolbar">
+      <v-btn icon @click="closeBook"><v-icon>mdi-arrow-left</v-icon></v-btn>
+      <v-toolbar-title class="reader-toolbar-title text-truncate">{{ bookTitle }}</v-toolbar-title>
+      <v-spacer />
+      <v-btn icon @click="toggleMarkdownNight"><v-icon>{{ nightDisplay ? 'mdi-white-balance-sunny' : 'mdi-weather-night' }}</v-icon></v-btn>
+    </v-toolbar>
+    <v-alert v-if="markdownLoadError" type="error" text class="ma-4">{{ markdownLoadError }}</v-alert>
+    <main v-else class="markdown-reader-content" :class="nightModeClass" v-html="markdownHtml" />
+  </v-container>
+  <v-container
+    v-else-if="pages.length > 0"
     class="ma-0 pa-0 full-height reader-shell"
     :class="{
       'reader-night-mode': nightDisplay,
@@ -1223,6 +1240,7 @@
 
 <script lang="ts">
 import {debounce} from 'lodash'
+import {renderMarkdownDocument} from '@/functions/markdown'
 import SettingsSelect from '@/components/SettingsSelect.vue'
 import SettingsSwitch from '@/components/SettingsSwitch.vue'
 import ThumbnailExplorerDialog from '@/components/dialogs/ThumbnailExplorerDialog.vue'
@@ -1528,6 +1546,8 @@ export default Vue.extend({
       saveReaderImageSettingsServerDebounced: undefined as undefined | ((bookId?: string, settings?: Record<string, any>) => void),
       pdfReaderSettingsSyncToken: 0,
       reflowAnnotationsSaveQueue: Promise.resolve() as Promise<void>,
+      markdownSource: '',
+      markdownLoadError: '',
       reflowAnnotations: [] as ReflowAnnotation[],
       reflowAnnotationsVisible: false,
       reflowAnnotationsVisibleLoaded: false,
@@ -1959,6 +1979,15 @@ export default Vue.extend({
     },
     isPdf(): boolean {
       return this.book.media?.mediaProfile === 'PDF'
+    },
+    isMarkdown(): boolean {
+      return this.book.media?.markdownDocument === true
+    },
+    nightModeClass(): Record<string, boolean> {
+      return {'markdown-reader-night': this.nightDisplay}
+    },
+    markdownHtml(): string {
+      return renderMarkdownDocument(this.markdownSource)
     },
     pdfTocFlattened(): TocEntry[] {
       return flattenToc(this.pdfToc, 1)
@@ -3080,6 +3109,8 @@ export default Vue.extend({
       }
     },
     async setup(bookId: string, page?: number) {
+      this.markdownSource = ''
+      this.markdownLoadError = ''
       const requestedPage = Number.isFinite(page) ? page : undefined
       ++this.pdfTocRequestId
       this.pdfTocLoading = false
@@ -3097,6 +3128,17 @@ export default Vue.extend({
       this.clearReflowPrefetch()
       this.revokeReaderDeskewedPageUrls()
       this.book = await this.$komgaBooks.getBook(bookId)
+      if (this.isMarkdown) {
+        try {
+          this.markdownSource = await this.$komgaBooks.getMarkdownBookSource(bookId)
+        } catch (error) {
+          this.markdownLoadError = error instanceof Error ? error.message : String(error)
+        }
+        this.pages = []
+        this.series = {metadata: {title: ''}} as SeriesDto
+        document.title = `Komga - ${this.book.metadata.title || this.book.name}`
+        return
+      }
       if (this.isPdf) {
         await this.syncPdfSettingsForBook(bookId)
         this.readerImageSettingsBookId = bookId
@@ -3628,6 +3670,9 @@ export default Vue.extend({
     },
     toggleHelp() {
       this.showHelp = !this.showHelp
+    },
+    toggleMarkdownNight() {
+      this.backgroundColor = this.nightDisplay ? 'white' : 'black'
     },
     toggleNightDisplay() {
       this.backgroundColor = this.nightDisplay ? 'white' : 'black'
@@ -4892,6 +4937,58 @@ export default Vue.extend({
 })
 </script>
 <style scoped>
+.markdown-reader-shell {
+  overflow: auto;
+  background: #fff;
+}
+
+.markdown-reader-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.markdown-reader-content {
+  box-sizing: border-box;
+  width: min(100%, 900px);
+  min-height: calc(100vh - 56px);
+  margin: 0 auto;
+  padding: 32px 28px 64px;
+  color: #292524;
+  background: #fff;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.markdown-reader-content.markdown-reader-night {
+  color: #e7e5e4;
+  background: #171717;
+}
+
+.markdown-reader-content /deep/ img {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-reader-content /deep/ pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.markdown-reader-content /deep/ table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.markdown-reader-content /deep/ th,
+.markdown-reader-content /deep/ td {
+  padding: 6px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+}
+
 .settings {
   z-index: 100;
 }

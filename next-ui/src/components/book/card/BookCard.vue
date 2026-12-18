@@ -188,7 +188,7 @@ const linkTo = computed<RouteLocationObject>(() => ({
 }))
 
 const { isAdmin } = useCurrentUser()
-const { canRead, isEpubReader } = useBook(book)
+const { canRead, isEpubReader, isMarkdown } = useBook(book)
 const quickActionIcon = computed(() => (isAdmin.value ? 'i-mdi:pencil' : undefined))
 const quickActionProps = computed(() => ({
   id: `${id}_quick`,
@@ -213,6 +213,6 @@ function showEditMetadataDialog() {
 const menuActivator = ref()
 
 function openReader() {
-  window.open(bookReaderUrl(book.value.id, isEpubReader.value), '_blank')
+  window.open(bookReaderUrl(book.value.id, isEpubReader.value, false, undefined, isMarkdown.value), '_blank')
 }
 </script>

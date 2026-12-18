@@ -54,6 +54,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 import java.io.FileNotFoundException
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import kotlin.io.path.name
 
@@ -333,6 +334,28 @@ class CommonBookController(
       .setNotModified(media)
       .body(bytes)
   }
+
+  @Operation(summary = "Get Markdown document source", tags = [OpenApiConfiguration.TagNames.BOOKS])
+  @GetMapping(value = ["api/v1/books/{bookId}/markdown"], produces = ["text/plain"])
+  @PreAuthorize("hasRole('PAGE_STREAMING')")
+  fun getMarkdownBookSource(
+    @AuthenticationPrincipal principal: KomgaPrincipal,
+    @PathVariable bookId: String,
+  ): ResponseEntity<String> =
+    bookRepository.findByIdOrNull(bookId)?.let { book ->
+      contentRestrictionChecker.checkContentRestrictionBook(principal.user, book)
+      val media = mediaRepository.findById(book.id)
+      if (media.mediaType != "text/plain" || !book.path.fileName.toString().endsWith(".md", ignoreCase = true) || media.status != Media.Status.READY) {
+        throw ResponseStatusException(HttpStatus.NOT_FOUND, "Markdown document is unavailable")
+      }
+      val content = Files.readString(book.path, StandardCharsets.UTF_8)
+      ResponseEntity
+        .ok()
+        .header(HttpHeaders.CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox")
+        .header("X-Content-Type-Options", "nosniff")
+        .contentType(MediaType.parseMediaType("text/plain; charset=UTF-8"))
+        .body(content)
+    } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 
   @Operation(summary = "Download book file", description = "Download the book file.", tags = [OpenApiConfiguration.TagNames.BOOKS])
   @GetMapping(

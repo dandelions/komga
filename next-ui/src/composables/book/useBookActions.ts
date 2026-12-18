@@ -34,7 +34,7 @@ export function useBookActions(
   const { confirm: dialogConfirm } = storeToRefs(useDialogsStore())
   const messagesStore = useMessagesStore()
   const display = useDisplay()
-  const { canRead, isEpubReader } = useBook(book)
+  const { canRead, isEpubReader, isMarkdown } = useBook(book)
   const { inProgress } = useBookReadProgress(book)
 
   // browsing context
@@ -190,7 +190,7 @@ export function useBookActions(
       action: ActionName.OpenReader,
       disabled: !canRead.value,
       onClick: () => {
-        window.open(bookReaderUrl(toValue(book).id, isEpubReader.value), '_blank')
+        window.open(bookReaderUrl(toValue(book).id, isEpubReader.value, false, undefined, isMarkdown.value), '_blank')
         callback(ActionName.OpenReader)
       },
     },
@@ -200,7 +200,7 @@ export function useBookActions(
       action: ActionName.OpenReaderIncognito,
       disabled: !canRead.value,
       onClick: () => {
-        window.open(bookReaderUrl(toValue(book).id, isEpubReader.value, true), '_blank')
+        window.open(bookReaderUrl(toValue(book).id, isEpubReader.value, true, undefined, isMarkdown.value), '_blank')
         callback(ActionName.OpenReaderIncognito)
       },
     },

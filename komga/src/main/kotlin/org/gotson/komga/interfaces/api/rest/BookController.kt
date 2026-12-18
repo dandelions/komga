@@ -490,6 +490,7 @@ class BookController(
         Media.Status.UNSUPPORTED -> throw ResponseStatusException(HttpStatus.NOT_FOUND, "Book format is not supported")
         Media.Status.PARTIAL,
         Media.Status.READY -> {
+          if (bookDtoRepository.findByIdOrNull(bookId, principal.user.id)?.media?.markdownDocument == true) return@let emptyList()
           val pages = if (media.profile == MediaProfile.PDF) bookAnalyzer.getPdfPagesDynamic(media) else media.pages
           pages.mapIndexed { index, bookPage ->
             PageDto(

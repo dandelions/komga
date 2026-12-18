@@ -136,7 +136,12 @@ class BookLifecycle(
     if (media.status == Media.Status.READY) shareMatchingBooks(book)
     eventPublisher.publishEvent(DomainEvent.BookUpdated(book))
 
-    return if (media.status == Media.Status.READY || media.status == Media.Status.PARTIAL) setOf(BookAction.GENERATE_THUMBNAIL, BookAction.REFRESH_METADATA) else emptySet()
+    if (media.mediaType == "text/markdown") return emptySet()
+    val actions = mutableSetOf(BookAction.REFRESH_METADATA)
+    if (media.status == Media.Status.READY || media.status == Media.Status.PARTIAL) {
+      actions.add(BookAction.GENERATE_THUMBNAIL)
+    }
+    return actions
   }
 
   private fun analyzeWithTimeout(
@@ -704,6 +709,7 @@ class BookLifecycle(
           )
         }
 
+        MediaProfile.MARKDOWN -> throw IllegalArgumentException("Markdown reading progress is not supported")
         MediaProfile.EPUB -> {
           val href =
             newProgression.locator.href

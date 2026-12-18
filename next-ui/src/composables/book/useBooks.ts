@@ -18,7 +18,7 @@ export function useBooks(parent: MaybeRefOrGetter<SeriesDto | ReadListDto>) {
       book = await getFirstBookInParent(toValue(parent), false)
     }
     if (book) {
-      const { canRead, isEpubReader } = useBook(book)
+      const { canRead, isEpubReader, isMarkdown } = useBook(book)
       if (canRead.value) {
         const parentValue = toValue(parent)
         window.open(
@@ -27,6 +27,7 @@ export function useBooks(parent: MaybeRefOrGetter<SeriesDto | ReadListDto>) {
             isEpubReader.value,
             incognito,
             isReadList(parentValue) ? parentValue.id : undefined,
+            isMarkdown.value,
           ),
           '_blank',
         )

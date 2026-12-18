@@ -98,6 +98,10 @@ class BookAnalyzer(
         }
       }
 
+      if (book.path.extension.equals("md", ignoreCase = true) && mediaType.type == "text/plain") {
+        return Media(status = Media.Status.READY, mediaType = mediaType.type, bookId = book.id)
+      }
+
       when (mediaType.profile) {
         MediaProfile.DIVINA -> analyzeDivina(book, mediaType, analyzeDimensions)
         MediaProfile.PDF -> analyzePdf(book, mediaType, analyzeDimensions, partialPdf)
@@ -407,7 +411,6 @@ class BookAnalyzer(
           epubExtractor.getEntryStream(book.epubPath(), book.media.pages[number - 1].fileName)
         else
           throw MediaUnsupportedException("Epub profile does not support getting page content")
-
       null -> throw MediaNotReadyException()
     }
   }

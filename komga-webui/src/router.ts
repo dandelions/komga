@@ -298,6 +298,12 @@ const router = new Router({
       props: (route) => ({bookId: route.params.bookId}),
     },
     {
+      path: '/book/:bookId/read-markdown',
+      name: 'read-markdown',
+      component: () => import(/* webpackChunkName: "read-markdown" */ './views/MarkdownReader.vue'),
+      props: (route) => ({bookId: route.params.bookId}),
+    },
+    {
       path: '/book/:bookId/read-epub',
       name: 'read-epub',
       component: () => import(/* webpackChunkName: "read-epub" */ './views/EpubReader.vue'),

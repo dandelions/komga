@@ -5,9 +5,12 @@ export function bookReaderUrl(
   epub: boolean,
   incognito: boolean = false,
   readListId?: string,
+  markdown: boolean = false,
 ): string | undefined {
   if (bookId) {
-    let url = `${ApiBaseUrl.noSlash}/classic/book/${bookId}/read${epub ? '-epub' : ''}?incognito=${incognito}`
+    let url = markdown
+      ? `${ApiBaseUrl.noSlash}/classic/book/${bookId}/read?incognito=${incognito}`
+      : `${ApiBaseUrl.noSlash}/classic/book/${bookId}/read${epub ? '-epub' : ''}?incognito=${incognito}`
     if (readListId) url += `&context=READLIST&contextId=${readListId}`
     return url
   }

@@ -2,6 +2,7 @@ import {BookFormat, MediaDto} from '@/types/komga-books'
 import {lowerCase} from 'lodash'
 
 export function getBookFormatFromMedia(media: MediaDto): BookFormat {
+  if (media.mediaType === 'text/markdown') return {type: 'Markdown', color: '#607D8B'}
   switch (media.mediaType) {
     case 'application/x-rar-compressed':
     case 'application/x-rar-compressed; version=4':
@@ -22,12 +23,15 @@ export function getBookFormatFromMedia(media: MediaDto): BookFormat {
       return {type: 'AZW3', color: '#607D8B'}
     case 'application/x-rar-compressed; version=5':
       return {type: 'RAR5', color: '#000000'}
+    case 'text/plain':
+      return {type: 'Markdown', color: '#607D8B'}
     default:
       return {type: media.mediaType, color: '#000000'}
   }
 }
 
 export function getBookFormatFromMediaType(mediaType: string): BookFormat {
+  if (mediaType === 'text/markdown') return {type: 'Markdown', color: '#607D8B'}
   switch (mediaType) {
     case 'application/x-rar-compressed':
     case 'application/x-rar-compressed; version=4':
@@ -54,6 +58,7 @@ export function getBookFormatFromMediaType(mediaType: string): BookFormat {
 }
 
 export function getBookReadRouteFromMedia(media: MediaDto): string {
+  if (media.markdownDocument) return 'read-markdown'
   switch (lowerCase(media.mediaProfile)) {
     case 'epub':
       return media.epubDivinaCompatible ? 'read-book' : 'read-epub'

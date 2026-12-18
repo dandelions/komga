@@ -287,7 +287,9 @@ export default Vue.extend({
       return (this.isUnread || this.allUnread) && this.isBlurUnread
     },
     canReadPages(): boolean {
-      return this.$store.getters.mePageStreaming && this.computedItem.type() === ItemTypes.BOOK
+      const item = this.computedItem
+      const markdown = item.type() === ItemTypes.BOOK && (item.item as BookDto).media.mediaType === 'text/markdown'
+      return (markdown || this.$store.getters.mePageStreaming) && item.type() === ItemTypes.BOOK
     },
     overlay(): boolean {
       return this.onEdit !== undefined || this.onSelected !== undefined || this.showFab || this.actionMenu

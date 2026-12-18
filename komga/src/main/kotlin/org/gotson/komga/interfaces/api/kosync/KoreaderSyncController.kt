@@ -74,6 +74,7 @@ class KoreaderSyncController(
     val progress =
       when (media.profile) {
         MediaProfile.DIVINA, MediaProfile.PDF -> readProgress.page.toString()
+        MediaProfile.MARKDOWN -> throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Markdown reading progress is not supported")
         MediaProfile.EPUB -> {
           val extension =
             mediaRepository.findExtensionByIdOrNull(book.id) as? MediaExtensionEpub

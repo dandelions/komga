@@ -13,10 +13,12 @@ export function useBook(book: MaybeRefOrGetter<BookDto>) {
 
   const isNotReady = computed(() => toValue(book).media.status !== MediaStatus.Ready)
 
+  const isMarkdown = computed(() => toValue(book).media.markdownDocument ?? false)
+
   const canRead = computed(
     () =>
       toValue(book).media.status === MediaStatus.Ready &&
-      hasRole('PAGE_STREAMING') &&
+      (isMarkdown.value || hasRole('PAGE_STREAMING')) &&
       !isUnavailable.value,
   )
 
@@ -45,6 +47,12 @@ export function useBook(book: MaybeRefOrGetter<BookDto>) {
         defaultMessage: 'PDF',
         id: 'EnHAAa',
       })
+    if (b.media.markdownDocument)
+      return defineMessage({
+        description: 'Book file format: Markdown',
+        defaultMessage: 'Markdown',
+        id: 'mD8CkP',
+      })
     if (b.media.mediaType === 'application/epub+zip')
       return defineMessage({
         description: 'Book file format: EPUB',
@@ -60,6 +68,7 @@ export function useBook(book: MaybeRefOrGetter<BookDto>) {
     isEpubReader,
     isNotReady,
     isDeleted,
+    isMarkdown,
     format,
   }
 }
