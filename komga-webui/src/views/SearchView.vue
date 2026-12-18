@@ -223,7 +223,7 @@ import {LIBRARIES_ALL} from '@/types/library'
 import {
   BookSearch, SearchConditionAllOfBook, SearchConditionAllOfSeries, SearchConditionAnyOfBook, SearchConditionAnyOfSeries,
   SearchConditionLibraryId, SearchConditionOneShot, SearchConditionTitle,
-  SearchConditionSeriesId, SearchOperatorIs, SearchOperatorIsFalse,
+  SearchConditionSeriesId, SearchOperatorContains, SearchOperatorIs, SearchOperatorIsFalse,
   SeriesSearch,
 } from '@/types/komga-search'
 
@@ -377,7 +377,7 @@ export default Vue.extend({
     },
     searchConditions(kind: 'book' | 'series', search: string): any {
       const conditions: any[] = []
-      if (this.exactMatch) conditions.push(new SearchConditionTitle(new SearchOperatorIs(search)))
+      if (this.exactMatch) conditions.push(new SearchConditionTitle(new SearchOperatorContains(search)))
       const libraryIds = this.currentLibraryIds()
       if (this.currentLibraryOnly && libraryIds?.length) {
         const libraryConditions = libraryIds.map(id => new SearchConditionLibraryId(new SearchOperatorIs(id)))

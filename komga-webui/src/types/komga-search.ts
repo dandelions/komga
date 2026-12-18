@@ -298,6 +298,15 @@ export class SearchOperatorBeginsWith implements SearchOperatorString {
   }
 }
 
+export class SearchOperatorContains implements SearchOperatorString {
+  readonly operator: string = 'contains'
+  value: any
+
+  constructor(value: any) {
+    this.value = value
+  }
+}
+
 export class SearchOperatorDoesNotBeginWith implements SearchOperatorString {
   readonly operator: string = 'doesNotBeginWith'
   value: any
