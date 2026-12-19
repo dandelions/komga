@@ -34,6 +34,7 @@ export interface MediaDto {
   mediaProfile: string,
   epubDivinaCompatible: boolean,
   epubIsKepub: boolean,
+  markdownDocument: boolean,
 }
 
 export interface PageDto {

@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
+import kotlin.io.path.extension
 
 private val logger = KotlinLogging.logger {}
 
@@ -63,6 +64,25 @@ class TaskEmitter(
     priority: Int = DEFAULT_PRIORITY,
   ) {
     analyzeBooks(library, setOf(Media.Status.UNKNOWN, Media.Status.OUTDATED), priority)
+  }
+
+  fun analyzeUnsupportedMarkdownBooks(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    bookRepository
+      .findAll(
+        SearchCondition.AllOfBook(
+          SearchCondition.LibraryId(SearchOperator.Is(library.id)),
+          SearchCondition.Deleted(SearchOperator.IsFalse),
+          SearchCondition.MediaStatus(SearchOperator.Is(Media.Status.UNSUPPORTED)),
+        ),
+        SearchContext.empty(),
+        UnpagedSorted(Sort.by(Sort.Order.asc("seriesId"), Sort.Order.asc("number"))),
+      ).content
+      .filter { it.path.extension.equals("md", ignoreCase = true) }
+      .map { Task.AnalyzeBook(it.id, priority, it.seriesId, forceFull = false) }
+      .let { submitTasks(it) }
   }
 
   fun analyzeUnknownOutdatedAndErrorBooks(

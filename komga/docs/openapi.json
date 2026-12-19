@@ -11496,6 +11496,9 @@
           "epubIsKepub": {
             "type": "boolean"
           },
+          "markdownDocument": {
+            "type": "boolean"
+          },
           "mediaProfile": {
             "type": "string"
           },
@@ -11514,6 +11517,7 @@
           "comment",
           "epubDivinaCompatible",
           "epubIsKepub",
+          "markdownDocument",
           "mediaProfile",
           "mediaType",
           "pagesCount",

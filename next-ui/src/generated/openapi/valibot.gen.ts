@@ -156,6 +156,7 @@ export const vMediaDto = v.object({
     comment: v.string(),
     epubDivinaCompatible: v.boolean(),
     epubIsKepub: v.boolean(),
+    markdownDocument: v.boolean(),
     mediaProfile: v.string(),
     mediaType: v.string(),
     pagesCount: v.pipe(v.number(), v.integer(), v.minValue(-2147483648, 'Invalid value: Expected int32 to be >= -2147483648'), v.maxValue(2147483647, 'Invalid value: Expected int32 to be <= 2147483647')),

@@ -433,6 +433,7 @@ export type MediaDto = {
     comment: string;
     epubDivinaCompatible: boolean;
     epubIsKepub: boolean;
+    markdownDocument: boolean;
     mediaProfile: string;
     mediaType: string;
     pagesCount: number;

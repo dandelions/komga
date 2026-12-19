@@ -74,6 +74,7 @@ class TaskHandler(
                 }
                 val skipAnalysis = task.scanOnly
                 val excludedNewBookIds = if (!task.scanOnly && it.scanWithoutAnalysis) scanSummary.newBookIds else emptySet()
+                if (!skipAnalysis) taskEmitter.analyzeUnsupportedMarkdownBooks(it)
                 if (skipAnalysis) {
                   logger.info { "Scan completed for library '${it.name}', skipping analysis and post-processing" }
                 } else if (scanSummary.recoveredFromUnavailable) {

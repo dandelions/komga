@@ -81,13 +81,17 @@ class BookAnalyzer(
           else -> null
         }
 
+      val detectedMediaType = contentDetector.detectMediaType(book.path).also {
+        logger.info { "Detected media type: $it" }
+      }
+      if (book.path.extension.equals("md", ignoreCase = true)) {
+        return Media(status = Media.Status.READY, mediaType = detectedMediaType, bookId = book.id)
+      }
+
       var mediaType =
-        contentDetector.detectMediaType(book.path).let {
-          logger.info { "Detected media type: $it" }
-          mediaTypeFromExtension
-            ?: MediaType.fromMediaType(it)
-            ?: return Media(mediaType = it, status = Media.Status.UNSUPPORTED, comment = "ERR_1001", bookId = book.id)
-        }
+        mediaTypeFromExtension
+          ?: MediaType.fromMediaType(detectedMediaType)
+          ?: return Media(mediaType = detectedMediaType, status = Media.Status.UNSUPPORTED, comment = "ERR_1001", bookId = book.id)
 
       if (book.path.extension.lowercase() == "epub" && mediaType != MediaType.EPUB) {
         if (epubExtractor.isEpub(book.path)) {
@@ -96,10 +100,6 @@ class BookAnalyzer(
           logger.warn { "Epub file is malformed, file is probably broken: ${book.path}" }
           return Media(mediaType = mediaType.type, status = Media.Status.ERROR, comment = "ERR_1032", bookId = book.id)
         }
-      }
-
-      if (book.path.extension.equals("md", ignoreCase = true) && mediaType.type == "text/plain") {
-        return Media(status = Media.Status.READY, mediaType = mediaType.type, bookId = book.id)
       }
 
       when (mediaType.profile) {
