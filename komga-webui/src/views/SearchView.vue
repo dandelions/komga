@@ -325,17 +325,24 @@ export default Vue.extend({
   },
   methods: {
     loadSearchHistory() {
-      try {
-        const history = JSON.parse(localStorage.getItem('komga.search.history') || '[]') as string[]
-        this.searchHistory = history.filter(Boolean).map(value => ({label: value, value}))
-      } catch (_) {
-        this.searchHistory = []
-      }
+      this.searchHistory = this.readSearchHistory().map(value => ({label: value, value}))
     },
     saveSearchHistory(value: string) {
-      const history = [value, ...this.searchHistory.map(item => item.value).filter(item => item !== value)].slice(0, 20)
+      const storedHistory = this.readSearchHistory()
+      const currentHistory = this.searchHistory.map(item => item.value)
+      const history = [...new Set([value, ...currentHistory, ...storedHistory])]
+        .filter(Boolean)
+        .slice(0, 20)
       localStorage.setItem('komga.search.history', JSON.stringify(history))
       this.searchHistory = history.map(item => ({label: item, value: item}))
+    },
+    readSearchHistory(): string[] {
+      try {
+        const history = JSON.parse(localStorage.getItem('komga.search.history') || '[]')
+        return Array.isArray(history) ? history.filter(value => typeof value === 'string' && value) : []
+      } catch (_) {
+        return []
+      }
     },
     syncSearchOptionsFromRoute() {
       this.exactMatch = this.$route.query.exact === 'true'
