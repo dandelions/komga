@@ -2114,6 +2114,12 @@ export default Vue.extend({
     controlsTopOffset() {
       this.$nextTick(this.constrainControlsPosition)
     },
+    controlsBottomOffset() {
+      this.$nextTick(() => {
+        this.updateViewportMetrics()
+        if (this.reflowItems.length > 0) this.repaginate(false)
+      })
+    },
   },
   mounted() {
     if (this.deferReflow) this.controlsCollapsed = false
@@ -3646,7 +3652,7 @@ export default Vue.extend({
         || (typeof document !== 'undefined' && document.documentElement?.clientHeight)
         || 0
       const height = this.isLandscapeFrame() ? clientWidth : clientHeight
-      return Math.max(240, Math.floor(height))
+      return Math.max(240, Math.floor(height - bottomInset))
     },
     horizontalContentPadding(): number {
       if (!this.verticalText) return 16
