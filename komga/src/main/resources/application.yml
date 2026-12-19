@@ -76,6 +76,11 @@ spring:
       max-request-size: 128MB
 
 server:
+  servlet:
+    session:
+      cookie:
+        name: KOMGA-SESSION
+        max-age: \${spring.session.timeout}
   forward-headers-strategy: framework
   shutdown: graceful
   compression:

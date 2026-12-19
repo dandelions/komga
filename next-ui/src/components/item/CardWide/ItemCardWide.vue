@@ -71,6 +71,8 @@
                 :model-value="progressPercent"
                 color="primary"
                 height="10"
+                :rounded="false"
+                :stop-indicator="false"
                 class="position-absolute bottom-0"
                 style="top: unset"
               />
@@ -125,6 +127,7 @@ import type { ItemCardEmits, ItemCardProps } from '@/types/ItemCard'
 import { vOnLongPress } from '@vueuse/components'
 import { usePrimaryInput } from '@/composables/device'
 import { useDisplay } from 'vuetify'
+import { swallowNextContextMenu } from '@/functions/touch'
 import type { RouteLocation } from 'vue-router'
 
 const display = useDisplay()
@@ -137,7 +140,10 @@ function onCardClick(event: Event) {
 }
 
 function onCardLongPress() {
-  if (isTouchPrimary.value) emit('cardLongPress')
+  if (isTouchPrimary.value && !isPreSelect.value) {
+    swallowNextContextMenu()
+    emit('cardLongPress')
+  }
 }
 
 const {
