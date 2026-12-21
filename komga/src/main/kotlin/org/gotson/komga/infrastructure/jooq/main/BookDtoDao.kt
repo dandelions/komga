@@ -259,7 +259,7 @@ class BookDtoDao(
   }
 
   private fun isRecentlyAddedSort(pageable: Pageable): Boolean =
-    pageable.sort.size == 1 &&
+    pageable.sort.count() == 1 &&
       pageable.sort.first().property in setOf("created", "createdDate") &&
       pageable.sort.first().isDescending
 
