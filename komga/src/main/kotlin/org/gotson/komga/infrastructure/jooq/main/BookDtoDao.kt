@@ -143,6 +143,10 @@ class BookDtoDao(
   ): Page<BookDto> {
     val bookIds = luceneHelper.searchEntitiesIds(searchTerm, LuceneEntity.Book)
 
+    if (!includeTotal && pageable.isPaged && searchTerm == null && joins.isEmpty() && isRecentlyAddedSort(pageable)) {
+      return findRecentlyAdded(conditions, userId, pageable)
+    }
+
     val orderBy =
       buildList<OrderField<*>> {
         pageable.sort.forEach {
@@ -158,6 +162,7 @@ class BookDtoDao(
             }
           } else {
             it.toSortField(sorts)?.let(::add)
+            if ((it.property == "created" || it.property == "createdDate") && it.isDescending) add(b.ID.desc())
           }
         }
       }
@@ -251,6 +256,49 @@ class BookDtoDao(
         total,
       )
     }
+  }
+
+  private fun isRecentlyAddedSort(pageable: Pageable): Boolean =
+    pageable.sort.size == 1 &&
+      pageable.sort.first().property in setOf("created", "createdDate") &&
+      pageable.sort.first().isDescending
+
+  private fun findRecentlyAdded(
+    conditions: Condition,
+    userId: String,
+    pageable: Pageable,
+  ): Page<BookDto> {
+    val pageLimit = pageable.pageSize + 1
+    val bookIds =
+      dslRO
+        .select(b.ID)
+        .from(b)
+        .where(conditions)
+        .orderBy(b.CREATED_DATE.desc(), b.ID.desc())
+        .limit(pageLimit)
+        .offset(pageable.offset)
+        .fetch(b.ID)
+
+    val hasNextPage = bookIds.size > pageable.pageSize
+    val pageBookIds = if (hasNextPage) bookIds.take(pageable.pageSize) else bookIds
+    val dtos =
+      if (pageBookIds.isEmpty()) {
+        emptyList()
+      } else {
+        dslRO
+          .selectBase(userId)
+          .where(conditions)
+          .and(b.ID.`in`(pageBookIds))
+          .orderBy(b.CREATED_DATE.desc(), b.ID.desc())
+          .fetchAndMap(dslRO)
+      }
+
+    val total = pageable.offset + dtos.size + if (hasNextPage) 1 else 0
+    return PageImpl(
+      dtos,
+      PageRequest.of(pageable.pageNumber, pageable.pageSize, pageable.sort),
+      total.toLong(),
+    )
   }
 
   override fun findByIdOrNull(
