@@ -79,6 +79,7 @@ export function useOverviewSection(
             },
           },
           sort: sort.value,
+          includeTotal: false,
         })
       case 'recently_read_books':
         return bookListQueryInfinite({

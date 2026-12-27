@@ -54,8 +54,8 @@ export const bookListQuery = defineQueryOptions(
 )
 
 export const bookListQueryInfinite = defineInfiniteQueryOptions(
-  ({ search, sort }: { search: BookSearch; sort?: Sort[] }) => ({
-    key: QUERY_KEYS_BOOKS.bySearch({ search: search, sort: sort, infinite: true }),
+  ({ search, sort, includeTotal }: { search: BookSearch; sort?: Sort[]; includeTotal?: boolean }) => ({
+    key: QUERY_KEYS_BOOKS.bySearch({ search: search, sort: sort, includeTotal: includeTotal, infinite: true }),
     initialPageParam: new PageRequest(0, 50, sort),
     query: ({ pageParam }) =>
       komgaGetBooks({
@@ -64,6 +64,7 @@ export const bookListQueryInfinite = defineInfiniteQueryOptions(
           page: pageParam.page,
           size: pageParam.size,
           sort: sort?.map((it) => sortToString(it)),
+          include_total: includeTotal,
         },
       }),
     getNextPageParam: (lastPage, _, lastPageParam) =>

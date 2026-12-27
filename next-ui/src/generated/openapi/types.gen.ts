@@ -1735,6 +1735,7 @@ export type GetBooksData = {
          * Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
          */
         sort?: Array<string>;
+        include_total?: boolean;
     };
     url: '/api/v1/books/list';
 };
