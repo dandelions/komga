@@ -2857,10 +2857,11 @@ export function reflowPageFromPixels(
       : workPixels
   timings.pageColorMs = now() - pageColorStartedAt
 
-  // 5. Build ink map. Sprite mode reuses the classification gathered while
-  // normalizing the shared page texture; other modes keep the original scan.
+  // 5. Build the layout ink map from the original glyphs. Stroke strengthening is
+  // a render-only effect: dilating the detection mask merges neighbouring glyphs
+  // and lines, which causes clipped characters and missing line breaks.
   const inkMapStartedAt = now()
-  const ink = buildInkMap(workPixels, workW, workH, threshold, strokeStrength, pageBgLuma, pageInk)
+  const ink = buildInkMap(workPixels, workW, workH, threshold, 0, pageBgLuma, pageInk)
   timings.inkMapMs = now() - inkMapStartedAt
 
   const roiStartedAt = now()
@@ -3531,13 +3532,15 @@ export function reflowPageFromPixels(
       const adjustedWordsMap = new Map<WordBlock, EdgeAdjustedBlock>()
       words.forEach(w => {
         const expanded = expandShortHorizontalGlyphBlock(w, effectiveGlyphHeight, workH)
+        // Horizontal word bounds already come from per-line ink bands. Keep the side
+        // padding intact so an edge glyph cannot be clipped before it is rendered.
         const adjusted = adjustWordBlockEdges(
           workPixels,
           workW,
           workH,
           expanded,
           pageBgLuma,
-          true,
+          false,
           true,
           {start: expanded.x, end: expanded.x + expanded.w},
         )
