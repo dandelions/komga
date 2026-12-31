@@ -3099,7 +3099,9 @@ export function reflowPageFromPixels(
           const sRight = Math.min(workW, block.x + block.w + hPad)
           const sBottom = Math.min(workH, block.y + block.h + vPad)
           const originalSource = {x: sx, y: sy, w: Math.max(1, sRight - sx), h: Math.max(1, sBottom - sy)}
-          const edgeAdjusted = adjustWordBlockEdges(workPixels, workW, workH, originalSource, pageBgLuma, false, true)
+          // Vertical word bounds already come from vertical ink bands. Keep the
+          // glyph's top and bottom padding intact so stroke cannot clip its ends.
+          const edgeAdjusted = adjustWordBlockEdges(workPixels, workW, workH, originalSource, pageBgLuma, false, false)
           const adjusted = edgeAdjusted.block
 
           if (isSpriteMode) {
