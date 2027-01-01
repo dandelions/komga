@@ -1613,7 +1613,11 @@ export function horizontalWordBlock(
   }
 }
 
-export function separateOverlappingHorizontalBlocks(blocks: WordBlock[]): WordBlock[] {
+export function separateOverlappingHorizontalBlocks(
+  blocks: WordBlock[],
+  ink?: Uint8Array,
+  inkWidth?: number,
+): WordBlock[] {
   if (blocks.length <= 1) return blocks
   const sorted = [...blocks].sort((a, b) => a.x - b.x)
   const boundaries: Array<number | null> = []
@@ -1622,7 +1626,34 @@ export function separateOverlappingHorizontalBlocks(blocks: WordBlock[]): WordBl
     const right = sorted[i + 1]
     const overlapStart = right.x
     const overlapEnd = left.x + left.w
-    boundaries.push(overlapEnd > overlapStart ? Math.floor((overlapStart + overlapEnd) / 2) : null)
+    if (overlapEnd <= overlapStart) {
+      boundaries.push(null)
+      continue
+    }
+
+    let boundary = Math.floor((overlapStart + overlapEnd) / 2)
+    if (ink && inkWidth && inkWidth > 0) {
+      const start = Math.max(0, Math.ceil(overlapStart))
+      const end = Math.min(inkWidth, Math.floor(overlapEnd))
+      const top = Math.max(0, Math.min(left.y, right.y))
+      const bottom = Math.min(Math.floor(ink.length / inkWidth), Math.max(left.y + left.h, right.y + right.h))
+      const clearColumns: number[] = []
+      for (let x = start; x < end; x++) {
+        let hasInk = false
+        for (let y = top; y < bottom; y++) {
+          if (ink[y * inkWidth + x] !== 0) {
+            hasInk = true
+            break
+          }
+        }
+        if (!hasInk) clearColumns.push(x)
+      }
+      if (clearColumns.length > 0) {
+        const midpoint = (overlapStart + overlapEnd) / 2
+        boundary = clearColumns.reduce((best, x) => Math.abs(x - midpoint) < Math.abs(best - midpoint) ? x : best, clearColumns[0])
+      }
+    }
+    boundaries.push(boundary)
   }
 
   return sorted.map((block, index) => {
@@ -2325,7 +2356,7 @@ export function detectWords(
   }
   merged.push(cur)
 
-  return separateOverlappingHorizontalBlocks(merged)
+  return separateOverlappingHorizontalBlocks(merged, ink, width)
 }
 
 export type BlockEdges = {
