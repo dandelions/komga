@@ -422,9 +422,9 @@
                 <option v-for="region in manualImageRegionIndexes" :key="`crop-image-${region}`" :value="region">图 {{ region + 1 }}</option>
               </select>
             </label>
-            <button type="button" class="reflow-control crop-finish-control" @click="finishCropMode">完成</button>
           </div>
         </div>
+        <button type="button" class="reflow-control crop-finish-control" @click="finishCropMode">完成</button>
         <button type="button" class="reflow-control crop-cancel-control" @click="cancelCropMode">取消</button>
         <button
           v-if="cropTarget === 'deskew'"

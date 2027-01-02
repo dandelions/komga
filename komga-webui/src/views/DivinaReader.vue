@@ -1604,6 +1604,10 @@ export default Vue.extend({
       readerCropImageUrl: '',
       readerCropImageRequestId: 0,
       readerCropImagePreparationTimer: undefined as number | undefined,
+      readerCropPointerFrame: undefined as number | undefined,
+      readerCropPendingPoint: undefined as {x: number, y: number} | undefined,
+      readerCropPendingMode: undefined as undefined | 'draw' | 'adjust',
+      readerCropPointerRect: undefined as {left: number, top: number, width: number, height: number} | undefined,
       readerDeskewedPageUrls: {} as Record<number, string>,
       readerViewKey: 0,
       shortcuts: {} as any,
@@ -2643,6 +2647,7 @@ export default Vue.extend({
     cancelReaderCropMode() {
       this.readerCropMode = false
       this.readerCropDrawing = false
+      this.clearReaderCropPointerState()
       this.readerCropDraft = undefined
       this.readerCropPreviousDraft = undefined
       this.readerCropPanMode = false
@@ -2651,6 +2656,8 @@ export default Vue.extend({
     },
     completeReaderCropMode() {
       const pageNumber = this.currentPage?.number
+      this.flushReaderCropPointerFrame()
+      this.readerCropPointerRect = undefined
       const region = this.readerCropDraft || this.effectiveReaderCropRegion(this.readerCropPageParity, this.readerActiveCropRegion)
       if (region) this.setReaderCropRegion(this.readerCropPageParity, this.readerActiveCropRegion, region)
       this.readerCropMode = false
@@ -2667,6 +2674,7 @@ export default Vue.extend({
       this.setReaderCropRegion(this.readerCropPageParity, this.readerActiveCropRegion, null)
       this.readerCropMode = false
       this.readerCropDrawing = false
+      this.clearReaderCropPointerState()
       this.readerCropDraft = undefined
       this.readerCropPreviousDraft = undefined
       this.readerCropPanMode = false
@@ -2675,6 +2683,7 @@ export default Vue.extend({
     },
     startReaderCrop(event: PointerEvent) {
       if (this.readerCropPanMode || (event.pointerType === 'mouse' && event.button !== 0)) return
+      this.readerCropPointerRect = this.readerCropImageRect()
       const point = this.readerCropPoint(event)
       const target = event.currentTarget as HTMLElement
       target.setPointerCapture(event.pointerId)
@@ -2686,16 +2695,23 @@ export default Vue.extend({
     },
     moveReaderCrop(event: PointerEvent) {
       if (this.readerCropAdjustMode && this.readerCropAdjustPointerActive) {
-        this.moveReaderCropAdjustment(event)
+        this.readerCropPendingPoint = this.readerCropPoint(event)
+        this.readerCropPendingMode = 'adjust'
+        this.scheduleReaderCropPointerFrame()
+        event.preventDefault()
         return
       }
       if (!this.readerCropDrawing) return
-      this.readerCropDraft = this.normalizedReaderCropRect(this.readerCropStart, this.readerCropPoint(event))
+      this.readerCropPendingPoint = this.readerCropPoint(event)
+      this.readerCropPendingMode = 'draw'
+      this.scheduleReaderCropPointerFrame()
       event.preventDefault()
     },
     finishReaderCrop(event: PointerEvent) {
+      this.flushReaderCropPointerFrame()
       if (this.readerCropAdjustMode && this.readerCropAdjustPointerActive) {
         this.finishReaderCropAdjustment(event)
+        this.clearReaderCropPointerState()
         return
       }
       if (!this.readerCropDrawing) return
@@ -2707,16 +2723,47 @@ export default Vue.extend({
         this.readerCropDraft = this.readerCropPreviousDraft ? {...this.readerCropPreviousDraft} : undefined
       }
       this.readerCropPreviousDraft = undefined
+      this.clearReaderCropPointerState()
       event.preventDefault()
     },
     cancelReaderCropDraft() {
+      this.flushReaderCropPointerFrame()
       if (this.readerCropAdjustMode && this.readerCropAdjustPointerActive) {
         this.cancelReaderCropAdjustment()
+        this.clearReaderCropPointerState()
         return
       }
       this.readerCropDrawing = false
       this.readerCropDraft = this.readerCropPreviousDraft ? {...this.readerCropPreviousDraft} : undefined
       this.readerCropPreviousDraft = undefined
+      this.clearReaderCropPointerState()
+    },
+    scheduleReaderCropPointerFrame() {
+      if (this.readerCropPointerFrame !== undefined) return
+      this.readerCropPointerFrame = window.requestAnimationFrame(() => {
+        this.readerCropPointerFrame = undefined
+        this.flushReaderCropPointerFrame()
+      })
+    },
+    flushReaderCropPointerFrame() {
+      if (this.readerCropPointerFrame !== undefined) {
+        window.cancelAnimationFrame(this.readerCropPointerFrame)
+        this.readerCropPointerFrame = undefined
+      }
+      const point = this.readerCropPendingPoint
+      const mode = this.readerCropPendingMode
+      this.readerCropPendingPoint = undefined
+      this.readerCropPendingMode = undefined
+      if (!point || !mode) return
+      if (mode === 'draw' && this.readerCropDrawing) {
+        this.readerCropDraft = this.normalizedReaderCropRect(this.readerCropStart, point)
+      } else if (mode === 'adjust' && this.readerCropAdjustMode && this.readerCropAdjustPointerActive) {
+        this.applyReaderCropAdjustmentPoint(point)
+      }
+    },
+    clearReaderCropPointerState() {
+      this.flushReaderCropPointerFrame()
+      this.readerCropPointerRect = undefined
     },
     readerCropZoomLevels(): number[] {
       return [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]
@@ -2752,12 +2799,14 @@ export default Vue.extend({
     setReaderCropPanMode(enabled: boolean) {
       this.readerCropPanMode = enabled
       this.readerCropDrawing = false
+      this.clearReaderCropPointerState()
       this.readerCropPreviousDraft = undefined
       this.clearReaderCropAdjustment()
     },
     startReaderCropAdjustment(event: PointerEvent, mode: 'move' | 'top' | 'right' | 'bottom' | 'left') {
       if (!this.readerCropMode || !this.readerCropActiveRect) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
+      this.readerCropPointerRect = this.readerCropImageRect()
       const region = this.readerCropDraft || this.effectiveReaderCropRegion(this.readerCropPageParity, this.readerActiveCropRegion)
       if (!region) return
       const target = event.currentTarget as HTMLElement
@@ -2773,16 +2822,19 @@ export default Vue.extend({
     },
     moveReaderCropAdjustment(event: PointerEvent) {
       if (!this.readerCropAdjustMode || !this.readerCropAdjustPointerActive || !this.readerCropAdjustStartRegion) return
-      const point = this.readerCropPoint(event)
+      this.readerCropPendingPoint = this.readerCropPoint(event)
+      this.readerCropPendingMode = 'adjust'
+      this.scheduleReaderCropPointerFrame()
+      event.preventDefault()
+    },
+    applyReaderCropAdjustmentPoint(point: {x: number, y: number}) {
+      if (!this.readerCropAdjustMode || !this.readerCropAdjustPointerActive || !this.readerCropAdjustStartRegion) return
       if (!this.readerCropAdjustMoved) {
         const distance = Math.max(
           Math.abs(point.x - this.readerCropAdjustStartPoint.x),
           Math.abs(point.y - this.readerCropAdjustStartPoint.y),
         )
-        if (distance < 0.3) {
-          event.preventDefault()
-          return
-        }
+        if (distance < 0.3) return
         this.readerCropAdjustMoved = true
       }
       this.readerCropDraft = this.adjustedReaderCropRegion(
@@ -2791,7 +2843,6 @@ export default Vue.extend({
         point,
         this.readerCropAdjustMode,
       )
-      event.preventDefault()
     },
     finishReaderCropAdjustment(event: PointerEvent) {
       if (!this.readerCropAdjustMode || !this.readerCropAdjustPointerActive) return
@@ -2848,10 +2899,15 @@ export default Vue.extend({
     readerCropRectStyle(region: any): object {
       return {left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%`}
     },
-    readerCropPoint(event: PointerEvent): {x: number, y: number} {
+    readerCropImageRect(): {left: number, top: number, width: number, height: number} | undefined {
       const image = this.$refs.readerCropImage as HTMLImageElement | undefined
       const rect = image?.getBoundingClientRect()
-      if (!rect || rect.width <= 0 || rect.height <= 0) return {x: 0, y: 0}
+      if (!rect || rect.width <= 0 || rect.height <= 0) return undefined
+      return {left: rect.left, top: rect.top, width: rect.width, height: rect.height}
+    },
+    readerCropPoint(event: PointerEvent): {x: number, y: number} {
+      const rect = this.readerCropPointerRect || this.readerCropImageRect()
+      if (!rect) return {x: 0, y: 0}
       return {
         x: this.clampReaderCropNumber((event.clientX - rect.left) * 100 / rect.width, 0),
         y: this.clampReaderCropNumber((event.clientY - rect.top) * 100 / rect.height, 0),
