@@ -1393,15 +1393,31 @@ export function detectLines(
   const heights = rawLines.map(l => l.end - l.start).filter(h => h >= 16)
   const avgHeight = heights.length > 0 ? heights.reduce((a, b) => a + b, 0) / heights.length : 36
 
-  // Merge intra-formula / fraction lines where gap is small
+  type LineWithInkBounds = {start: number, end: number, minX: number, maxX: number}
+  const lineWithInkBounds = (line: {start: number, end: number}): LineWithInkBounds => {
+    let minX = column.end
+    let maxX = column.start - 1
+    for (let y = line.start; y < line.end; y++) {
+      const row = y * width
+      for (let x = column.start; x < column.end; x++) {
+        if (ink[row + x] === 0) continue
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+      }
+    }
+    return {start: line.start, end: line.end, minX, maxX}
+  }
+
+  // Merge fragments from one large glyph when its internal horizontal gap split
+  // the glyph into two projection bands. Real text lines have a much larger gap
+  // and do not share the same horizontal ink span.
   const formulaProtection = options?.formulaProtection === true
   const maxFormulaGap = formulaProtection ? Math.max(12, Math.round(avgHeight * 0.22)) : 0
-
   const lines: Array<{start: number, end: number}> = []
-  let cur = rawLines[0]
+  let cur = lineWithInkBounds(rawLines[0])
 
   for (let i = 1; i < rawLines.length; i++) {
-    const next = rawLines[i]
+    const next = lineWithInkBounds(rawLines[i])
     const gap = next.start - cur.end
     const curH = cur.end - cur.start
     const nextH = next.end - next.start
@@ -1409,19 +1425,31 @@ export function detectLines(
     const bothSubstantial = curH >= 16 && nextH >= 16
     const mergedHeight = next.end - cur.start
     const heightWithinFormulaLimit = mergedHeight <= avgHeight * 2.2
+    const overlap = Math.max(0, Math.min(cur.maxX, next.maxX) - Math.max(cur.minX, next.minX) + 1)
+    const minSpan = Math.max(1, Math.min(cur.maxX - cur.minX + 1, next.maxX - next.minX + 1))
+    const fragmentsAreShort = Math.max(curH, nextH) <= Math.max(8, avgHeight * 0.65)
+    const fragmentsAreNotNormalLines = curH < avgHeight * 0.8 || nextH < avgHeight * 0.8
+    const glyphFragment = fragmentsAreShort && fragmentsAreNotNormalLines &&
+      gap <= Math.max(4, Math.round(Math.min(curH, nextH) * 0.35)) &&
+      overlap >= Math.max(3, Math.round(minSpan * 0.5)) &&
+      mergedHeight <= avgHeight * 1.5
 
-    if (formulaProtection && !bothSubstantial && isThinBar && gap <= maxFormulaGap && heightWithinFormulaLimit) {
-      // Merge into a single line to preserve fraction / formula integrity
-      cur = {start: cur.start, end: next.end}
+    if (glyphFragment || (formulaProtection && !bothSubstantial && isThinBar && gap <= maxFormulaGap && heightWithinFormulaLimit)) {
+      cur = {
+        start: cur.start,
+        end: next.end,
+        minX: Math.min(cur.minX, next.minX),
+        maxX: Math.max(cur.maxX, next.maxX),
+      }
     } else {
       if (cur.end - cur.start >= 6) {
-        lines.push(cur)
+        lines.push({start: cur.start, end: cur.end})
       }
       cur = next
     }
   }
   if (cur.end - cur.start >= 6) {
-    lines.push(cur)
+    lines.push({start: cur.start, end: cur.end})
   }
 
   return lines.length > 0 ? lines : rawLines
